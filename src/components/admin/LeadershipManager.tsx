@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
-import { GripVertical, Loader2, Pencil, Plus, Trash2, Upload, Users, X } from "lucide-react";
+import { ChevronDown, ChevronUp, GripVertical, Loader2, Pencil, Plus, Trash2, Upload, Users, X } from "lucide-react";
+import LoadingState from "@/components/app/LoadingState";
+import { shrinkImage } from "@/lib/shrinkImage";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -65,6 +67,15 @@ export default function LeadershipManager({ openCreate, onOpenCreateConsumed }: 
     setUploadPreview("");
   };
 
+  const moveMember = (index: number, by: -1 | 1) => {
+    const target = index + by;
+    if (target < 0 || target >= members.length) return;
+    const next = [...members];
+    [next[index], next[target]] = [next[target], next[index]];
+    setMembers(next);
+    persistOrder(next);
+  };
+
   const persistOrder = async (ordered: LeadershipMember[]) => {
     const results = await Promise.all(
       ordered.map((m, idx) =>
@@ -100,9 +111,18 @@ export default function LeadershipManager({ openCreate, onOpenCreateConsumed }: 
   };
 
   const handleFileUpload = async (file: File) => {
-    const ext = file.name.split(".").pop();
-    const path = `${Math.random()}.${ext}`;
-    const { error } = await supabase.storage.from("leadership-images").upload(path, file);
+    let photo: Blob;
+    try {
+      photo = await shrinkImage(file);
+    } catch {
+      toast({ title: "Couldn't read that photo", description: "Please choose a JPG or PNG.", variant: "destructive" });
+      return null;
+    }
+    const path = `${crypto.randomUUID()}.jpg`;
+    // Each upload gets a new name, so browsers can keep it for a year.
+    const { error } = await supabase.storage
+      .from("leadership-images")
+      .upload(path, photo, { contentType: "image/jpeg", cacheControl: "31536000" });
     if (error) {
       toast({ title: "Upload failed", description: error.message, variant: "destructive" });
       return null;
@@ -143,7 +163,7 @@ export default function LeadershipManager({ openCreate, onOpenCreateConsumed }: 
   };
 
   if (loading) {
-    return <div className="flex items-center justify-center py-12"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>;
+    return <LoadingState className="py-12" />;
   }
 
   return (
@@ -151,15 +171,15 @@ export default function LeadershipManager({ openCreate, onOpenCreateConsumed }: 
       <div className="flex items-center justify-between">
         <p className="text-sm text-muted-foreground">{members.length} on the public leadership page · drag to reorder</p>
         <Button size="sm" onClick={() => { resetForm(); setDialogOpen(true); }}>
-          <Plus className="h-3.5 w-3.5 mr-1.5" /> Add Leader
+          <Plus aria-hidden="true" className="h-3.5 w-3.5 mr-1.5" /> Add Leader
         </Button>
       </div>
 
       {members.length === 0 ? (
         <div className="bg-background border border-dashed border-border rounded-lg p-12 text-center">
-          <Users className="h-8 w-8 text-muted-foreground mx-auto mb-3" />
+          <Users aria-hidden="true" className="h-8 w-8 text-muted-foreground mx-auto mb-3" />
           <p className="text-sm text-muted-foreground mb-4">No leaders yet.</p>
-          <Button size="sm" onClick={() => setDialogOpen(true)}><Plus className="h-3 w-3 mr-1" /> Add Leader</Button>
+          <Button size="sm" onClick={() => setDialogOpen(true)}><Plus aria-hidden="true" className="h-3 w-3 mr-1" /> Add Leader</Button>
         </div>
       ) : (
         <div className="bg-background border border-border rounded-lg divide-y divide-border overflow-hidden">
@@ -176,15 +196,24 @@ export default function LeadershipManager({ openCreate, onOpenCreateConsumed }: 
                 draggedId === member.id ? "opacity-50" : ""
               } ${dragOverId === member.id && draggedId !== member.id ? "bg-accent/50 border-t-2 border-primary" : ""}`}
             >
-              <button type="button" className="cursor-grab active:cursor-grabbing text-muted-foreground hover:text-foreground shrink-0" aria-label="Drag to reorder">
-                <GripVertical className="h-4 w-4" />
-              </button>
+              <GripVertical aria-hidden="true" className="hidden sm:block h-4 w-4 cursor-grab text-muted-foreground shrink-0" />
+              {/* Same as dragging, for keyboard, touch and screen reader users */}
+              <div className="flex flex-col shrink-0">
+                <Button type="button" size="icon" variant="ghost" className="h-7 w-7"
+                  aria-label={`Move ${member.name} up`} aria-disabled={idx === 0} onClick={() => moveMember(idx, -1)}>
+                  <ChevronUp aria-hidden="true" />
+                </Button>
+                <Button type="button" size="icon" variant="ghost" className="h-7 w-7"
+                  aria-label={`Move ${member.name} down`} aria-disabled={idx === members.length - 1} onClick={() => moveMember(idx, 1)}>
+                  <ChevronDown aria-hidden="true" />
+                </Button>
+              </div>
               <span className="text-xs font-medium text-muted-foreground w-5 text-center shrink-0">{idx + 1}</span>
               {member.image_url ? (
-                <img src={member.image_url} alt={member.name} className="w-10 h-10 rounded-full object-cover shrink-0 border border-border" />
+                <img src={member.image_url} alt="" className="w-10 h-10 rounded-full object-cover shrink-0 border border-border" />
               ) : (
                 <div className="w-10 h-10 rounded-full bg-accent flex items-center justify-center shrink-0">
-                  <Users className="h-4 w-4 text-muted-foreground" />
+                  <Users aria-hidden="true" className="h-4 w-4 text-muted-foreground" />
                 </div>
               )}
               <div className="flex-1 min-w-0">
@@ -192,7 +221,7 @@ export default function LeadershipManager({ openCreate, onOpenCreateConsumed }: 
                 <p className="text-xs text-muted-foreground truncate">{member.position}</p>
               </div>
               <div className="flex items-center gap-1 shrink-0">
-                <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => {
+                <Button size="icon" variant="ghost" className="h-7 w-7" aria-label={`Edit ${member.name}`} onClick={() => {
                   setEditing(member);
                   setForm({
                     name: member.name, position: member.position,
@@ -201,10 +230,10 @@ export default function LeadershipManager({ openCreate, onOpenCreateConsumed }: 
                   });
                   setDialogOpen(true);
                 }}>
-                  <Pencil className="h-3.5 w-3.5" />
+                  <Pencil aria-hidden="true" className="h-3.5 w-3.5" />
                 </Button>
-                <Button size="icon" variant="ghost" className="h-7 w-7 text-destructive hover:text-destructive" onClick={() => handleDelete(member.id)}>
-                  <Trash2 className="h-3.5 w-3.5" />
+                <Button size="icon" variant="ghost" className="h-7 w-7 text-destructive hover:text-destructive" aria-label={`Delete ${member.name}`} onClick={() => handleDelete(member.id)}>
+                  <Trash2 aria-hidden="true" className="h-3.5 w-3.5" />
                 </Button>
               </div>
             </div>
@@ -222,20 +251,20 @@ export default function LeadershipManager({ openCreate, onOpenCreateConsumed }: 
               {uploadPreview || form.image_url ? (
                 <div className="relative shrink-0">
                   <img src={uploadPreview || form.image_url} alt="Preview" className="w-16 h-16 rounded-full object-cover border border-border" />
-                  <Button type="button" variant="destructive" size="icon"
+                  <Button type="button" variant="destructive" size="icon" aria-label="Remove photo"
                     className="absolute -top-1 -right-1 h-5 w-5 rounded-full"
                     onClick={() => { setUploadedFile(null); setUploadPreview(""); setForm({ ...form, image_url: "" }); }}>
-                    <X className="h-2.5 w-2.5" />
+                    <X aria-hidden="true" className="h-2.5 w-2.5" />
                   </Button>
                 </div>
               ) : (
                 <div className="w-16 h-16 rounded-full bg-accent flex items-center justify-center shrink-0">
-                  <Upload className="h-6 w-6 text-muted-foreground" />
+                  <Upload aria-hidden="true" className="h-6 w-6 text-muted-foreground" />
                 </div>
               )}
               <div className="flex-1">
-                <Label className="text-xs text-muted-foreground">Photo</Label>
-                <Input type="file" accept="image/*" className="mt-1 cursor-pointer"
+                <Label htmlFor="leadership-photo" className="text-xs text-muted-foreground">Photo</Label>
+                <Input id="leadership-photo" type="file" accept="image/*" className="mt-1 cursor-pointer"
                   onChange={e => {
                     const file = e.target.files?.[0];
                     if (file) {
@@ -249,24 +278,24 @@ export default function LeadershipManager({ openCreate, onOpenCreateConsumed }: 
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <Label className="text-xs text-muted-foreground">Full Name *</Label>
-                <Input value={form.name} onChange={e => setForm({ ...form, name: e.target.value })}
+                <Label htmlFor="leadership-full-name" className="text-xs text-muted-foreground">Full Name *</Label>
+                <Input id="leadership-full-name" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })}
                   placeholder="Jane Smith" className="mt-1" required />
               </div>
               <div>
-                <Label className="text-xs text-muted-foreground">Position *</Label>
-                <Input value={form.position} onChange={e => setForm({ ...form, position: e.target.value })}
+                <Label htmlFor="leadership-position" className="text-xs text-muted-foreground">Position *</Label>
+                <Input id="leadership-position" value={form.position} onChange={e => setForm({ ...form, position: e.target.value })}
                   placeholder="President" className="mt-1" required />
               </div>
             </div>
             <div>
-              <Label className="text-xs text-muted-foreground">Bio</Label>
-              <Textarea value={form.bio} onChange={e => setForm({ ...form, bio: e.target.value })}
+              <Label htmlFor="leadership-bio" className="text-xs text-muted-foreground">Bio</Label>
+              <Textarea id="leadership-bio" value={form.bio} onChange={e => setForm({ ...form, bio: e.target.value })}
                 placeholder="Brief biography…" rows={3} className="mt-1 resize-none" />
             </div>
             <div>
-              <Label className="text-xs text-muted-foreground">Quote <span className="text-muted-foreground/60">(optional)</span></Label>
-              <Input value={form.quote} onChange={e => setForm({ ...form, quote: e.target.value })}
+              <Label htmlFor="leadership-quote" className="text-xs text-muted-foreground">Quote <span className="text-muted-foreground/60 a11y-contrast:text-muted-foreground">(optional)</span></Label>
+              <Input id="leadership-quote" value={form.quote} onChange={e => setForm({ ...form, quote: e.target.value })}
                 placeholder="Inspirational quote" className="mt-1" />
             </div>
             <div className="flex justify-end gap-2 pt-2">

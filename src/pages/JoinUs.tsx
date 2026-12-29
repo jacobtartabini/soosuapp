@@ -97,7 +97,14 @@ const JoinUs = () => {
           <span className="font-montserrat text-sm font-semibold text-foreground whitespace-nowrap">
             {checkedSteps.size}/{steps.length}
           </span>
-          <div className="flex-1 h-1 bg-secondary overflow-hidden">
+          <div
+            role="progressbar"
+            aria-label="Steps completed"
+            aria-valuemin={0}
+            aria-valuemax={steps.length}
+            aria-valuenow={checkedSteps.size}
+            className="flex-1 h-1 bg-secondary overflow-hidden"
+          >
             <div
               className="h-full bg-primary transition-all duration-500 ease-out"
               style={{ width: `${progress}%` }}
@@ -135,15 +142,16 @@ const JoinUs = () => {
                 <button
                   type="button"
                   onClick={() => toggleStep(i)}
-                  className={`absolute left-0 top-0 flex items-center justify-center w-9 h-9 border transition-all duration-300 ${
+                  className={`absolute left-0 top-0 flex items-center justify-center w-9 h-9 border before:absolute before:-inset-1 transition-all duration-300 ${
                     isChecked
                       ? "bg-primary border-primary text-primary-foreground"
                       : "bg-background border-border text-muted-foreground hover:border-primary/50"
                   }`}
-                  aria-label={isChecked ? `Unmark step ${i + 1}` : `Mark step ${i + 1} complete`}
+                  aria-pressed={isChecked}
+                  aria-label={`Step ${i + 1} done: ${step.title}`}
                 >
                   {isChecked ? (
-                    <CheckCircle2 className="h-5 w-5" />
+                    <CheckCircle2 aria-hidden="true" className="h-5 w-5" />
                   ) : (
                     <span className="font-display text-sm">{i + 1}</span>
                   )}
@@ -173,7 +181,8 @@ const JoinUs = () => {
                         className="inline-flex items-center gap-2 font-montserrat text-sm font-semibold underline underline-offset-4 decoration-foreground/25 hover:decoration-foreground/70"
                       >
                         {step.cta.label}
-                        <ExternalLink className="h-3.5 w-3.5" />
+                        <ExternalLink aria-hidden="true" className="h-3.5 w-3.5" />
+                        <span className="sr-only">(opens in a new tab)</span>
                       </a>
                     ) : (
                       <Link
@@ -191,7 +200,7 @@ const JoinUs = () => {
       </section>
 
       <StoryPhoto
-        src="/hero-so-alt.jpg"
+        src="/hero-so-alt.webp"
         alt="Special Olympics Ohio athlete racing at the USA Games"
         position="center 30%"
         credit="Special Olympics Ohio / USA Games"

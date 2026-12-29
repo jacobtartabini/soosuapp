@@ -1,4 +1,5 @@
 import type { Config } from "tailwindcss";
+import plugin from "tailwindcss/plugin";
 
 export default {
   darkMode: ["class"],
@@ -94,5 +95,12 @@ export default {
       },
     },
   },
-  plugins: [require("tailwindcss-animate")],
+  plugins: [
+    require("tailwindcss-animate"),
+    // Styles that apply only when a member turns that setting on (see src/lib/accessibility.ts)
+    plugin(({ addVariant }) => {
+      addVariant("a11y-contrast", "html.a11y-contrast &");
+      addVariant("a11y-targets", "html.a11y-targets &");
+    }),
+  ],
 } satisfies Config;

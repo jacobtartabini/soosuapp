@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Loader2 } from "lucide-react";
+import LoadingState from "@/components/app/LoadingState";
 import { supabase } from "@/integrations/supabase/client";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { PageOpener } from "@/components/marketing/PageHero";
@@ -40,9 +40,7 @@ const Leadership = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
-      </div>
+      <LoadingState size="lg" label="Loading page" className="min-h-screen" />
     );
   }
 
@@ -66,7 +64,7 @@ const Leadership = () => {
                 <Reveal key={member.id} delay={(i % 3) * 60}>
                   <article>
                     <Avatar className="h-28 w-28 mb-5 rounded-sm">
-                      <AvatarImage src={member.image_url} alt={member.name} className="object-cover" />
+                      <AvatarImage src={member.image_url} alt="" className="object-cover" />
                       <AvatarFallback className="rounded-sm text-2xl font-display">
                         {member.name
                           .split(" ")

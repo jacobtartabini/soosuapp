@@ -138,7 +138,8 @@ async function signInWithNativeGoogle(retry = false): Promise<void> {
   const { result } = await SocialLogin.login({
     provider: "google",
     options: {
-      scopes: ["email", "profile"],
+      // Android refuses a scope list here, and asks for email and profile by default.
+      ...(platform === "ios" ? { scopes: ["email", "profile"] } : {}),
       nonce: nonceDigest,
     },
   });

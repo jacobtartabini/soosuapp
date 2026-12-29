@@ -111,7 +111,7 @@ export default function Auth() {
   };
 
   const inputClass =
-    "w-full h-12 px-4 bg-background border border-foreground/12 font-montserrat text-sm text-foreground placeholder:text-muted-foreground/70 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-colors";
+    "w-full h-12 px-4 bg-background border border-foreground/12 a11y-contrast:border-input font-montserrat text-sm text-foreground placeholder:text-muted-foreground/70 a11y-contrast:placeholder:text-muted-foreground focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-colors";
 
   const oauthButtons = (
     <div className="space-y-2.5">
@@ -170,7 +170,7 @@ export default function Auth() {
       {/* Photo panel — desktop */}
       <aside className="relative hidden lg:flex lg:w-[46%] xl:w-[48%] flex-col justify-between overflow-hidden bg-foreground text-white">
         <img
-          src="/community-so.jpg"
+          src="/community-so.webp"
           alt=""
           className="absolute inset-0 h-full w-full object-cover scale-105 animate-ken-burns"
           style={{ objectPosition: "center 35%" }}
@@ -207,7 +207,7 @@ export default function Auth() {
               to="/"
               className="inline-flex items-center gap-2 font-montserrat text-sm text-muted-foreground hover:text-foreground transition-colors"
             >
-              <ArrowLeft className="h-4 w-4" />
+              <ArrowLeft aria-hidden="true" className="h-4 w-4" />
               Back to website
             </Link>
           </div>
@@ -243,7 +243,7 @@ export default function Auth() {
             </div>
 
             {/* Mode toggle */}
-            <div className="flex p-1 mb-8 bg-secondary" role="tablist" aria-label="Account mode">
+            <div className="flex p-1 mb-8 bg-secondary" role="group" aria-label="Sign in or create an account">
               {(
                 [
                   { id: "signin", label: "Sign in" },
@@ -253,10 +253,9 @@ export default function Auth() {
                 <button
                   key={tab.id}
                   type="button"
-                  role="tab"
-                  aria-selected={mode === tab.id}
+                  aria-pressed={mode === tab.id}
                   onClick={() => setMode(tab.id)}
-                  className={`flex-1 h-10 font-montserrat text-sm font-semibold transition-colors ${
+                  className={`flex-1 h-11 font-montserrat text-sm font-semibold transition-colors ${
                     mode === tab.id
                       ? "bg-background text-foreground shadow-sm"
                       : "text-muted-foreground hover:text-foreground"
@@ -317,8 +316,14 @@ export default function Auth() {
                   onChange={(e) => setPassword(e.target.value)}
                   required
                   minLength={mode === "signup" ? 6 : undefined}
+                  aria-describedby={mode === "signup" ? "auth-password-help" : undefined}
                   className={inputClass}
                 />
+                {mode === "signup" && (
+                  <p id="auth-password-help" className="font-montserrat text-xs text-muted-foreground">
+                    Use at least 6 characters.
+                  </p>
+                )}
               </div>
               <button
                 type="submit"

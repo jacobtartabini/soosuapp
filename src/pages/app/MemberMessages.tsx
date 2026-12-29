@@ -1,37 +1,22 @@
-import { useEffect, useState } from "react";
 import { format, parseISO } from "date-fns";
 import { MessageSquare } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
+import { useQuery } from "@tanstack/react-query";
 import { useMember } from "@/hooks/useMemberSession";
 import { Badge } from "@/components/ui/badge";
-import type { Tables } from "@/integrations/supabase/types";
 import LoadingState from "@/components/app/LoadingState";
-
-type Announcement = Tables<"announcements"> & {
-  sports?: { name: string } | null;
-};
+import LoadError from "@/components/app/LoadError";
+import { announcementsQuery } from "@/lib/memberQueries";
 
 export default function MemberMessages() {
   const { user } = useMember();
-  const [items, setItems] = useState<Announcement[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { data: items, isPending, refetch } = useQuery(announcementsQuery(user!.id));
 
-  useEffect(() => {
-    if (!user) return;
-    setLoading(true);
-    supabase
-      .from("announcements")
-      .select("*, sports(name)")
-      .order("created_at", { ascending: false })
-      .limit(50)
-      .then(({ data }) => {
-        setItems((data as Announcement[]) || []);
-        setLoading(false);
-      });
-  }, [user]);
-
-  if (loading) {
-    return <LoadingState label="Loading messages" className="py-16" />;
+  if (!items) {
+    return isPending ? (
+      <LoadingState label="Loading messages" className="py-16" />
+    ) : (
+      <LoadError what="your messages" onRetry={() => refetch()} />
+    );
   }
 
   return (

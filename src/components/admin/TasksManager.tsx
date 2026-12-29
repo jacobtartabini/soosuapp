@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { format } from "date-fns";
 import { Loader2, Plus, Trash2, CheckCircle2, Circle, Clock, Pencil } from "lucide-react";
+import LoadingState from "@/components/app/LoadingState";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -151,7 +152,7 @@ export default function TasksManager({ userId, canManage }: Props) {
     return true;
   });
 
-  if (loading) return <div className="flex justify-center py-12"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>;
+  if (loading) return <LoadingState className="py-12" />;
 
   return (
     <div className="space-y-4 max-w-4xl">
@@ -159,7 +160,7 @@ export default function TasksManager({ userId, canManage }: Props) {
         <p className="text-sm text-muted-foreground">{filtered.length} of {tasks.length} shown</p>
         <div className="flex items-center gap-2">
           <Select value={filter} onValueChange={(v: "all" | "mine" | "open") => setFilter(v)}>
-            <SelectTrigger className="w-36 h-9"><SelectValue /></SelectTrigger>
+            <SelectTrigger className="w-36 h-9" aria-label="Show tasks"><SelectValue /></SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All tasks</SelectItem>
               <SelectItem value="mine">Assigned to me</SelectItem>
@@ -167,7 +168,7 @@ export default function TasksManager({ userId, canManage }: Props) {
             </SelectContent>
           </Select>
           {canManage && (
-            <Button size="sm" onClick={openCreate}><Plus className="h-3.5 w-3.5 mr-1.5" /> New Task</Button>
+            <Button size="sm" onClick={openCreate}><Plus aria-hidden="true" className="h-3.5 w-3.5 mr-1.5" /> New Task</Button>
           )}
         </div>
       </div>
@@ -185,14 +186,16 @@ export default function TasksManager({ userId, canManage }: Props) {
             return (
               <div key={t.id} className="px-4 py-3 flex items-start gap-3">
                 <button
+                  type="button"
                   disabled={!canEdit}
+                  aria-pressed={t.status === "done"}
                   onClick={() => toggleDone(t)}
                   className="mt-0.5 shrink-0"
-                  aria-label="Toggle done"
+                  aria-label={`Done: ${t.title}`}
                 >
                   {t.status === "done"
-                    ? <CheckCircle2 className="h-5 w-5 text-primary" />
-                    : <Circle className="h-5 w-5 text-muted-foreground hover:text-primary" />}
+                    ? <CheckCircle2 aria-hidden="true" className="h-5 w-5 text-primary" />
+                    : <Circle aria-hidden="true" className="h-5 w-5 text-muted-foreground hover:text-primary" />}
                 </button>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
@@ -208,7 +211,7 @@ export default function TasksManager({ userId, canManage }: Props) {
                     <span>{nameFor(t.assigned_to)}</span>
                     {t.due_date && (
                       <span className="flex items-center gap-1">
-                        <Clock className="h-3 w-3" />
+                        <Clock aria-hidden="true" className="h-3 w-3" />
                         {format(new Date(t.due_date + "T00:00:00"), "MMM d, yyyy")}
                       </span>
                     )}
@@ -222,8 +225,8 @@ export default function TasksManager({ userId, canManage }: Props) {
                   )}
                   {canManage && (
                     <>
-                      <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => openEdit(t)}><Pencil className="h-3.5 w-3.5" /></Button>
-                      <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => remove(t.id)}><Trash2 className="h-3.5 w-3.5 text-destructive" /></Button>
+                      <Button size="icon" variant="ghost" className="h-8 w-8" aria-label={`Edit ${t.title}`} onClick={() => openEdit(t)}><Pencil aria-hidden="true" className="h-3.5 w-3.5" /></Button>
+                      <Button size="icon" variant="ghost" className="h-8 w-8" aria-label={`Delete ${t.title}`} onClick={() => remove(t.id)}><Trash2 aria-hidden="true" className="h-3.5 w-3.5 text-destructive" /></Button>
                     </>
                   )}
                 </div>
@@ -237,27 +240,27 @@ export default function TasksManager({ userId, canManage }: Props) {
         <DialogContent>
           <DialogHeader><DialogTitle>{editing ? "Edit Task" : "New Task"}</DialogTitle></DialogHeader>
           <div className="space-y-3">
-            <div><Label>Title</Label><Input value={form.title} onChange={e => setForm({ ...form, title: e.target.value })} /></div>
-            <div><Label>Description</Label><Textarea rows={3} value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} /></div>
+            <div><Label htmlFor="tasks-title">Title</Label><Input id="tasks-title" value={form.title} onChange={e => setForm({ ...form, title: e.target.value })} /></div>
+            <div><Label htmlFor="tasks-description">Description</Label><Textarea id="tasks-description" rows={3} value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} /></div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <Label>Priority</Label>
+                <Label htmlFor="tasks-priority">Priority</Label>
                 <Select value={form.priority} onValueChange={v => setForm({ ...form, priority: v })}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectTrigger id="tasks-priority"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     {PRIORITY_OPTS.map(p => <SelectItem key={p} value={p}>{p}</SelectItem>)}
                   </SelectContent>
                 </Select>
               </div>
               <div>
-                <Label>Due date</Label>
-                <Input type="date" value={form.due_date} onChange={e => setForm({ ...form, due_date: e.target.value })} />
+                <Label htmlFor="tasks-due-date">Due date</Label>
+                <Input id="tasks-due-date" type="date" value={form.due_date} onChange={e => setForm({ ...form, due_date: e.target.value })} />
               </div>
             </div>
             <div>
-              <Label>Assign to</Label>
+              <Label htmlFor="tasks-assign-to">Assign to</Label>
               <Select value={form.assigned_to || "none"} onValueChange={v => setForm({ ...form, assigned_to: v === "none" ? "" : v })}>
-                <SelectTrigger><SelectValue placeholder="Unassigned" /></SelectTrigger>
+                <SelectTrigger id="tasks-assign-to"><SelectValue placeholder="Unassigned" /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="none">Unassigned</SelectItem>
                   {users.map(u => <SelectItem key={u.id} value={u.id}>{u.name}</SelectItem>)}

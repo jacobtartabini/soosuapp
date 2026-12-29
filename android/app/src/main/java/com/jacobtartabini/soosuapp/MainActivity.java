@@ -1,4 +1,4 @@
-package org.soosu.app;
+package com.jacobtartabini.soosuapp;
 
 import com.getcapacitor.BridgeActivity;
 

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import LoadingState from "@/components/app/LoadingState";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -148,7 +149,7 @@ export default function FinanceReview({ reviewerId }: { reviewerId: string }) {
     fetchAll();
   };
 
-  if (loading) return <div className="flex justify-center py-12"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>;
+  if (loading) return <LoadingState className="py-12" />;
 
   const pending = reimbs.filter(r => r.status === "pending");
   const approved = reimbs.filter(r => r.status === "approved");
@@ -172,13 +173,13 @@ export default function FinanceReview({ reviewerId }: { reviewerId: string }) {
         <div className="text-right">
           <p className="font-semibold">${Number(r.amount).toFixed(2)}</p>
           <div className="flex gap-1 mt-2 justify-end flex-wrap">
-            {r.receipt_url && <Button size="sm" variant="outline" onClick={() => openReceipt(r.receipt_url!)}><ExternalLink className="h-3 w-3 mr-1" /> Receipt</Button>}
+            {r.receipt_url && <Button size="sm" variant="outline" onClick={() => openReceipt(r.receipt_url!)}><ExternalLink aria-hidden="true" className="h-3 w-3 mr-1" /> Receipt</Button>}
             {r.status === "pending" && <>
-              <Button size="sm" onClick={() => openReview(r, "approved")}><Check className="h-3 w-3 mr-1" /> Approve</Button>
-              <Button size="sm" variant="outline" onClick={() => openReview(r, "rejected")}><X className="h-3 w-3 mr-1" /> Reject</Button>
+              <Button size="sm" onClick={() => openReview(r, "approved")}><Check aria-hidden="true" className="h-3 w-3 mr-1" /> Approve</Button>
+              <Button size="sm" variant="outline" onClick={() => openReview(r, "rejected")}><X aria-hidden="true" className="h-3 w-3 mr-1" /> Reject</Button>
             </>}
             {r.status === "approved" && (
-              <Button size="sm" onClick={() => openReview(r, "paid")}><DollarSign className="h-3 w-3 mr-1" /> Mark paid</Button>
+              <Button size="sm" onClick={() => openReview(r, "paid")}><DollarSign aria-hidden="true" className="h-3 w-3 mr-1" /> Mark paid</Button>
             )}
           </div>
         </div>
@@ -262,14 +263,14 @@ export default function FinanceReview({ reviewerId }: { reviewerId: string }) {
                 <p><span className="text-muted-foreground">Description:</span> {reviewing.description}</p>
               </div>
               <div>
-                <Label>Comment (optional)</Label>
-                <Textarea rows={3} value={reviewComment} onChange={e => setReviewComment(e.target.value)} placeholder="Reason or note for the submitter" />
+                <Label htmlFor="finance-review-comment">Comment (optional)</Label>
+                <Textarea id="finance-review-comment" rows={3} value={reviewComment} onChange={e => setReviewComment(e.target.value)} placeholder="Reason or note for the submitter" />
               </div>
             </div>
           )}
           <DialogFooter>
             <Button variant="outline" onClick={() => setReviewing(null)} disabled={saving}>Cancel</Button>
-            <Button onClick={submitReview} disabled={saving}>{saving && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}Confirm</Button>
+            <Button onClick={submitReview} disabled={saving}>{saving && <Loader2 aria-hidden="true" className="h-4 w-4 mr-2 animate-spin" />}Confirm</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -280,8 +281,9 @@ export default function FinanceReview({ reviewerId }: { reviewerId: string }) {
           <DialogHeader><DialogTitle>Assign budget — {fy}</DialogTitle></DialogHeader>
           <div className="space-y-3">
             <div>
-              <Label>User</Label>
+              <Label htmlFor="finance-review-user">User</Label>
               <select
+                id="finance-review-user"
                 className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
                 value={budgetForm.user_id}
                 onChange={e => setBudgetForm({ ...budgetForm, user_id: e.target.value })}
@@ -291,12 +293,12 @@ export default function FinanceReview({ reviewerId }: { reviewerId: string }) {
               </select>
             </div>
             <div>
-              <Label>Amount ($)</Label>
-              <Input type="number" step="0.01" min="0" value={budgetForm.amount} onChange={e => setBudgetForm({ ...budgetForm, amount: e.target.value })} />
+              <Label htmlFor="finance-review-amount">Amount ($)</Label>
+              <Input id="finance-review-amount" type="number" step="0.01" min="0" value={budgetForm.amount} onChange={e => setBudgetForm({ ...budgetForm, amount: e.target.value })} />
             </div>
             <div>
-              <Label>Notes (optional)</Label>
-              <Textarea rows={2} value={budgetForm.notes} onChange={e => setBudgetForm({ ...budgetForm, notes: e.target.value })} />
+              <Label htmlFor="finance-review-notes">Notes (optional)</Label>
+              <Textarea id="finance-review-notes" rows={2} value={budgetForm.notes} onChange={e => setBudgetForm({ ...budgetForm, notes: e.target.value })} />
             </div>
           </div>
           <DialogFooter>

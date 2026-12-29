@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { cn } from "@/lib/utils";
 import { Calendar } from "@/components/ui/calendar";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Link } from "react-router-dom";
@@ -15,6 +15,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
+import LoadingState from "@/components/app/LoadingState";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import {
@@ -174,10 +175,10 @@ const Events = () => {
 
   const getCategoryColor = (category: string | null) => {
     switch (category) {
-      case "sports": return "bg-blue-500";
-      case "fundraiser": return "bg-green-500";
-      case "volunteer": return "bg-purple-500";
-      default: return "bg-gray-500";
+      case "sports": return "bg-blue-500 a11y-contrast:bg-blue-700";
+      case "fundraiser": return "bg-green-500 a11y-contrast:bg-green-700";
+      case "volunteer": return "bg-purple-500 a11y-contrast:bg-purple-700";
+      default: return "bg-gray-500 a11y-contrast:bg-gray-700";
     }
   };
 
@@ -216,9 +217,7 @@ const Events = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <p className="text-lg">Loading events...</p>
-      </div>
+      <LoadingState size="lg" label="Loading events" className="min-h-screen" />
     );
   }
 
@@ -244,8 +243,10 @@ const Events = () => {
               {/* Top row: Search + Subscribe + View toggles */}
               <div className="flex flex-col md:flex-row gap-3 items-center">
                 <div className="relative w-full md:flex-1">
-                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                  <Search aria-hidden="true" className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                   <Input
+                    type="search"
+                    aria-label="Search events"
                     placeholder="Search events..."
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
@@ -259,28 +260,34 @@ const Events = () => {
                     <Button
                       variant={viewMode === "month" ? "default" : "ghost"}
                       size="sm"
+                      aria-label="Month view"
+                      aria-pressed={viewMode === "month"}
                       onClick={() => setViewMode("month")}
                       className="font-montserrat h-8 px-3 rounded-sm"
                     >
-                      <CalendarIcon className="h-4 w-4 md:mr-1.5" />
+                      <CalendarIcon aria-hidden="true" className="h-4 w-4 md:mr-1.5" />
                       <span className="hidden md:inline">Month</span>
                     </Button>
                     <Button
                       variant={viewMode === "week" ? "default" : "ghost"}
                       size="sm"
+                      aria-label="Week view"
+                      aria-pressed={viewMode === "week"}
                       onClick={() => setViewMode("week")}
                       className="font-montserrat h-8 px-3 rounded-sm"
                     >
-                      <Grid3x3 className="h-4 w-4 md:mr-1.5" />
+                      <Grid3x3 aria-hidden="true" className="h-4 w-4 md:mr-1.5" />
                       <span className="hidden md:inline">Week</span>
                     </Button>
                     <Button
                       variant={viewMode === "list" ? "default" : "ghost"}
                       size="sm"
+                      aria-label="List view"
+                      aria-pressed={viewMode === "list"}
                       onClick={() => setViewMode("list")}
                       className="font-montserrat h-8 px-3 rounded-sm"
                     >
-                      <List className="h-4 w-4 md:mr-1.5" />
+                      <List aria-hidden="true" className="h-4 w-4 md:mr-1.5" />
                       <span className="hidden md:inline">List</span>
                     </Button>
                   </div>
@@ -291,7 +298,7 @@ const Events = () => {
                     className="gap-1.5 font-montserrat h-8 whitespace-nowrap"
                     onClick={() => setSubscribeDialogOpen(true)}
                   >
-                    <Plus className="h-3.5 w-3.5" />
+                    <Plus aria-hidden="true" className="h-3.5 w-3.5" />
                     Subscribe
                   </Button>
                 </div>
@@ -307,6 +314,8 @@ const Events = () => {
                 ].map(({ key, label }) => (
                   <button
                     key={key}
+                    type="button"
+                    aria-pressed={filter === key}
                     onClick={() => setFilter(key)}
                     className={cn(
                       "inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-montserrat font-medium transition-colors",
@@ -347,9 +356,9 @@ const Events = () => {
                 </div>
                 {date && (
                   <div className="space-y-4">
-                    <h3 className="font-oswald text-xl font-semibold text-center">
+                    <h2 className="font-oswald text-xl font-semibold text-center">
                       Events on {formatDate(date.toISOString().split('T')[0])}
-                    </h3>
+                    </h2>
                     {filteredEvents.filter(event => {
                       const eventDate = parseEventDate(event.event_date).toDateString();
                       return eventDate === date.toDateString();
@@ -366,8 +375,7 @@ const Events = () => {
                       }).map((event) => (
                         <Card 
                           key={event.id} 
-                          className="cursor-pointer hover:shadow-lg transition-all hover-scale"
-                          onClick={() => setSelectedEvent(event)}
+                          className="relative hover:shadow-lg transition-all hover-scale"
                         >
                           <CardHeader>
                             <div className="flex items-start justify-between">
@@ -379,13 +387,22 @@ const Events = () => {
                                     </Badge>
                                   </div>
                                 )}
-                                <CardTitle className="font-oswald text-2xl">{event.title}</CardTitle>
+                                <CardTitle className="font-oswald text-2xl">
+                                  {/* Stretched over the card, so all of it is clickable */}
+                                  <button
+                                    type="button"
+                                    onClick={() => setSelectedEvent(event)}
+                                    className="text-left after:absolute after:inset-0 after:rounded-lg focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring"
+                                  >
+                                    {event.title}
+                                  </button>
+                                </CardTitle>
                               </div>
-                              <div className={`w-3 h-3 rounded-full ${getCategoryColor(event.event_type)}`}></div>
+                              <div aria-hidden="true" className={`w-3 h-3 rounded-full ${getCategoryColor(event.event_type)}`} />
                             </div>
-                            <CardDescription className="font-montserrat space-y-2">
+                            <div className="text-sm text-muted-foreground font-montserrat space-y-2">
                               <div className="flex items-center gap-2">
-                                <Clock className="h-4 w-4" />
+                                <Clock aria-hidden="true" className="h-4 w-4" />
                                 <span>
                                   {event.start_time && event.end_time && 
                                     `${formatTime(event.start_time)} - ${formatTime(event.end_time)}`
@@ -394,11 +411,11 @@ const Events = () => {
                               </div>
                               {event.location && (
                                 <div className="flex items-center gap-2">
-                                  <MapPin className="h-4 w-4" />
+                                  <MapPin aria-hidden="true" className="h-4 w-4" />
                                   <span>{event.location}</span>
                                 </div>
                               )}
-                            </CardDescription>
+                            </div>
                           </CardHeader>
                           {event.description && (
                             <CardContent>
@@ -430,17 +447,21 @@ const Events = () => {
                     const currentDate = new Date();
                     currentDate.setDate(currentDate.getDate() - currentDate.getDay() + i);
                     const dayEvents = filteredEvents.filter(event => {
-                      const eventDate = new Date(event.event_date);
+                      const eventDate = parseEventDate(event.event_date);
                       return eventDate.toDateString() === currentDate.toDateString();
                     });
                     return (
                       <div key={i} className="min-h-32 border rounded p-2 bg-card hover:bg-accent/50 transition-colors">
                         <div className="font-montserrat text-sm font-semibold mb-2">{currentDate.getDate()}</div>
                         {dayEvents.map(event => (
-                          <div key={event.id} className={`text-xs p-1 rounded mb-1 ${getCategoryColor(event.event_type)} text-white cursor-pointer`}
-                               onClick={() => setSelectedEvent(event)}>
+                          <button
+                            key={event.id}
+                            type="button"
+                            onClick={() => setSelectedEvent(event)}
+                            className={`block w-full text-left text-xs p-1 rounded mb-1 ${getCategoryColor(event.event_type)} text-white`}
+                          >
                             {event.title}
-                          </div>
+                          </button>
                         ))}
                       </div>
                     );
@@ -462,8 +483,7 @@ const Events = () => {
                   filteredEvents.map((event) => (
                     <Card 
                       key={event.id} 
-                      className="cursor-pointer hover:shadow-lg transition-all hover-scale"
-                      onClick={() => setSelectedEvent(event)}
+                      className="relative hover:shadow-lg transition-all hover-scale"
                     >
                       <CardHeader>
                         <div className="flex items-start justify-between">
@@ -475,13 +495,22 @@ const Events = () => {
                                 </Badge>
                               </div>
                             )}
-                            <CardTitle className="font-oswald text-2xl">{event.title}</CardTitle>
+                            <CardTitle className="font-oswald text-2xl">
+                                  {/* Stretched over the card, so all of it is clickable */}
+                                  <button
+                                    type="button"
+                                    onClick={() => setSelectedEvent(event)}
+                                    className="text-left after:absolute after:inset-0 after:rounded-lg focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring"
+                                  >
+                                    {event.title}
+                                  </button>
+                                </CardTitle>
                           </div>
-                          <div className={`w-3 h-3 rounded-full ${getCategoryColor(event.event_type)}`}></div>
+                          <div aria-hidden="true" className={`w-3 h-3 rounded-full ${getCategoryColor(event.event_type)}`} />
                         </div>
-                        <CardDescription className="font-montserrat space-y-2">
+                        <div className="text-sm text-muted-foreground font-montserrat space-y-2">
                           <div className="flex items-center gap-2">
-                            <Clock className="h-4 w-4" />
+                            <Clock aria-hidden="true" className="h-4 w-4" />
                             <span>
                               {formatDate(event.event_date)}
                               {event.start_time && event.end_time && 
@@ -491,11 +520,11 @@ const Events = () => {
                           </div>
                           {event.location && (
                             <div className="flex items-center gap-2">
-                              <MapPin className="h-4 w-4" />
+                              <MapPin aria-hidden="true" className="h-4 w-4" />
                               <span>{event.location}</span>
                             </div>
                           )}
-                        </CardDescription>
+                        </div>
                       </CardHeader>
                       {event.description && (
                         <CardContent>
@@ -522,9 +551,10 @@ const Events = () => {
                     </div>
                   )}
                   <DialogTitle className="font-oswald text-3xl">{selectedEvent?.title}</DialogTitle>
-                  <DialogDescription className="font-montserrat space-y-3 text-base">
+                  <DialogDescription asChild>
+                    <div className="font-montserrat space-y-3 text-base">
                     <div className="flex items-center gap-2">
-                      <Clock className="h-5 w-5" />
+                      <Clock aria-hidden="true" className="h-5 w-5" />
                       <span>
                         {selectedEvent && formatDate(selectedEvent.event_date)}
                         {selectedEvent?.start_time && selectedEvent?.end_time && 
@@ -534,10 +564,11 @@ const Events = () => {
                     </div>
                     {selectedEvent?.location && (
                       <div className="flex items-center gap-2">
-                        <MapPin className="h-5 w-5" />
+                        <MapPin aria-hidden="true" className="h-5 w-5" />
                         <span>{selectedEvent.location}</span>
                       </div>
                     )}
+                  </div>
                   </DialogDescription>
                 </DialogHeader>
                 <div className="mt-4">
@@ -547,30 +578,28 @@ const Events = () => {
                     </p>
                   )}
                   <div className="flex gap-3">
-                    <Link to="/get-involved" className="flex-1">
-                      <Button className="font-montserrat font-semibold w-full">
-                        Sign Up to Volunteer
-                      </Button>
-                    </Link>
+                    <Button asChild className="font-montserrat font-semibold flex-1">
+                      <Link to="/get-involved">Sign Up to Volunteer</Link>
+                    </Button>
                     {selectedEvent && (
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
                           <Button variant="outline" className="font-montserrat flex-1">
-                            <CalendarIcon className="mr-2 h-4 w-4" />
+                            <CalendarIcon aria-hidden="true" className="mr-2 h-4 w-4" />
                             Add to Calendar
                           </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
                           <DropdownMenuItem onClick={() => handleAddEventToCalendar(selectedEvent, 'google')}>
-                            <CalendarIcon className="mr-2 h-4 w-4" />
+                            <CalendarIcon aria-hidden="true" className="mr-2 h-4 w-4" />
                             Google Calendar
                           </DropdownMenuItem>
                           <DropdownMenuItem onClick={() => handleAddEventToCalendar(selectedEvent, 'apple')}>
-                            <CalendarIcon className="mr-2 h-4 w-4" />
+                            <CalendarIcon aria-hidden="true" className="mr-2 h-4 w-4" />
                             Apple Calendar
                           </DropdownMenuItem>
                           <DropdownMenuItem onClick={() => handleAddEventToCalendar(selectedEvent, 'outlook')}>
-                            <CalendarIcon className="mr-2 h-4 w-4" />
+                            <CalendarIcon aria-hidden="true" className="mr-2 h-4 w-4" />
                             Outlook Calendar
                           </DropdownMenuItem>
                         </DropdownMenuContent>

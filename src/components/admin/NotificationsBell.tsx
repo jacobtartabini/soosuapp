@@ -1,35 +1,39 @@
-import { useEffect, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Bell, CheckCheck } from "lucide-react";
+import { memberKeys } from "@/lib/memberQueries";
 
-interface Notif { id: string; title: string; body: string | null; category: string | null; read_at: string | null; created_at: string; }
-
+/**
+ * Checks for new notifications once a minute while the app is on screen, and
+ * whenever it comes back to the foreground. It used to hold a live Supabase
+ * Realtime connection per person, but the free plan allows only 200 of those at
+ * once, so the 201st member would have been refused.
+ */
 export default function NotificationsBell({ userId }: { userId: string }) {
-  const [items, setItems] = useState<Notif[]>([]);
-
-  const load = async () => {
-    const { data } = await supabase
-      .from("notifications").select("*").eq("user_id", userId)
-      .order("created_at", { ascending: false }).limit(20);
-    setItems((data as Notif[]) || []);
-  };
-
-  useEffect(() => {
-    load();
-    const ch = supabase
-      .channel(`notif-${userId}`)
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "notifications", filter: `user_id=eq.${userId}` }, load)
-      .subscribe();
-    return () => { supabase.removeChannel(ch); };
-  }, [userId]);
+  const queryClient = useQueryClient();
+  const queryKey = memberKeys.notifications(userId);
+  const { data: items = [] } = useQuery({
+    queryKey,
+    refetchInterval: 60_000,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("notifications")
+        .select("id, title, body, read_at, created_at")
+        .eq("user_id", userId)
+        .order("created_at", { ascending: false })
+        .limit(20);
+      if (error) throw error;
+      return data;
+    },
+  });
 
   const unread = items.filter(n => !n.read_at).length;
 
   const markAll = async () => {
     await supabase.from("notifications").update({ read_at: new Date().toISOString() }).eq("user_id", userId).is("read_at", null);
-    load();
+    await queryClient.invalidateQueries({ queryKey });
   };
 
   return (

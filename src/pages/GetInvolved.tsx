@@ -127,7 +127,7 @@ const GetInvolved = () => {
       </section>
 
       <StoryPhoto
-        src="/scene-so.jpg"
+        src="/scene-so.webp"
         alt="Special Olympics Ohio basketball team in a huddle"
         position="center 40%"
         credit="Special Olympics Ohio / USA Games"
@@ -198,7 +198,7 @@ const GetInvolved = () => {
                       <p className="font-montserrat text-lg leading-relaxed text-primary-foreground/80 mb-5 whitespace-pre-line">
                         “{t.q}”
                       </p>
-                      <footer className="font-montserrat text-sm text-primary-foreground/50">
+                      <footer className="font-montserrat text-sm text-primary-foreground/50 a11y-contrast:text-primary-foreground/80">
                         {t.a}
                       </footer>
                     </blockquote>

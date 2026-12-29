@@ -115,7 +115,8 @@ All colors MUST be HSL.
  * Accessibility
  * - iOS app: size text from the iPhone's Text Size setting (Dynamic Type).
  *   Every Tailwind size is in rem, so the whole UI scales with this root size.
- * - Everyone: respect "Reduce Motion".
+ * - The a11y-* classes on <html> are the switches on the profile page. They are
+ *   set by src/lib/accessibility.ts.
  */
 @supports (font: -apple-system-body) {
   html.platform-ios {
@@ -124,13 +125,57 @@ All colors MUST be HSL.
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
+/* Larger text: every size is in rem, so the whole app grows by a quarter. */
+html.a11y-text {
+  font-size: 125%;
+}
+
+@supports (font: -apple-system-title3) {
+  /* A bigger Dynamic Type style, so it still follows the iPhone's own setting. */
+  html.platform-ios.a11y-text {
+    font: -apple-system-title3;
+    line-height: 1.5;
   }
+}
+
+html.a11y-text .text-\[10px\],
+html.a11y-text .text-\[11px\] {
+  font-size: 0.75rem;
+}
+
+/* Higher contrast */
+html.a11y-contrast {
+  --muted-foreground: 0 0% 25%;
+  --destructive: 0 74% 38%;
+  --border: 210 6% 54%;
+  --input: 210 6% 40%;
+}
+
+/* Bigger buttons and fields: at least 44px, the size Apple recommends. */
+html.a11y-targets :is(button, [role="button"], [role="tab"], [role="menuitem"], [role="option"], select, input):not([role="switch"], [role="checkbox"], [role="radio"], [type="checkbox"], [type="radio"], [type="hidden"]) {
+  min-height: 44px;
+}
+
+html.a11y-targets button:not([role="switch"], [role="checkbox"], [role="radio"]) {
+  min-width: 44px;
+}
+
+html.a11y-targets button > svg:only-child {
+  margin-inline: auto;
+}
+
+/* Underlined links */
+html.a11y-links a {
+  text-decoration-line: underline;
+  text-underline-offset: 0.2em;
+}
+
+/* Less motion */
+html.a11y-motion *,
+html.a11y-motion *::before,
+html.a11y-motion *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
 }

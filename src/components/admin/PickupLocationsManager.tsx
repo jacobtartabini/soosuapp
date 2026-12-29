@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Loader2, Pencil, Plus, Trash2 } from "lucide-react";
+import LoadingState from "@/components/app/LoadingState";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -86,9 +87,7 @@ export default function PickupLocationsManager() {
 
   if (loading) {
     return (
-      <div className="flex justify-center py-12">
-        <Loader2 className="h-6 w-6 animate-spin text-primary" />
-      </div>
+      <LoadingState className="py-12" />
     );
   }
 
@@ -97,7 +96,7 @@ export default function PickupLocationsManager() {
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <p className="text-sm text-muted-foreground">Places members can meet for rides.</p>
         <Button size="sm" onClick={openAdd}>
-          <Plus className="h-3.5 w-3.5 mr-1.5" /> Add location
+          <Plus aria-hidden="true" className="h-3.5 w-3.5 mr-1.5" /> Add location
         </Button>
       </div>
 
@@ -117,16 +116,16 @@ export default function PickupLocationsManager() {
                 {p.address && <p className="text-xs text-muted-foreground">{p.address}</p>}
                 {p.notes && <p className="text-xs text-muted-foreground">{p.notes}</p>}
               </div>
-              <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => openEdit(p)}>
-                <Pencil className="h-3.5 w-3.5" />
+              <Button variant="ghost" size="icon" className="h-8 w-8" aria-label={`Edit ${p.name}`} onClick={() => openEdit(p)}>
+                <Pencil aria-hidden="true" className="h-3.5 w-3.5" />
               </Button>
               <Button
                 variant="ghost"
                 size="icon"
                 className="h-8 w-8 text-destructive"
-                onClick={() => handleDelete(p.id)}
+                aria-label={`Delete ${p.name}`} onClick={() => handleDelete(p.id)}
               >
-                <Trash2 className="h-3.5 w-3.5" />
+                <Trash2 aria-hidden="true" className="h-3.5 w-3.5" />
               </Button>
             </div>
           ))}
@@ -140,20 +139,20 @@ export default function PickupLocationsManager() {
           </DialogHeader>
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-1.5">
-              <Label>Name *</Label>
-              <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required />
+              <Label htmlFor="pickup-locations-name">Name *</Label>
+              <Input id="pickup-locations-name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required />
             </div>
             <div className="space-y-1.5">
-              <Label>Address</Label>
-              <Input value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} />
+              <Label htmlFor="pickup-locations-address">Address</Label>
+              <Input id="pickup-locations-address" value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} />
             </div>
             <div className="space-y-1.5">
-              <Label>Notes</Label>
-              <Textarea value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} />
+              <Label htmlFor="pickup-locations-notes">Notes</Label>
+              <Textarea id="pickup-locations-notes" value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} />
             </div>
             <div className="flex items-center justify-between">
-              <Label>Active</Label>
-              <Switch checked={form.active} onCheckedChange={(v) => setForm({ ...form, active: v })} />
+              <Label htmlFor="pickup-locations-active">Active</Label>
+              <Switch id="pickup-locations-active" checked={form.active} onCheckedChange={(v) => setForm({ ...form, active: v })} />
             </div>
             <div className="flex justify-end gap-2">
               <Button type="button" variant="ghost" onClick={() => setDialogOpen(false)}>

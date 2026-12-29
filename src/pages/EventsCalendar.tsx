@@ -24,6 +24,7 @@ import {
 } from "@/components/ui/dialog";
 import { Link } from "react-router-dom";
 import { Search, Plus, Calendar as CalendarIcon } from "lucide-react";
+import LoadingState from "@/components/app/LoadingState";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import {
@@ -223,9 +224,7 @@ const EventsCalendar = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <p className="text-lg">Loading events...</p>
-      </div>
+      <LoadingState size="lg" label="Loading events" className="min-h-screen" />
     );
   }
 
@@ -250,8 +249,10 @@ const EventsCalendar = () => {
         <div className="mb-8 border bg-card rounded-sm">
           <div className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
             <div className="relative flex-1">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input
+                type="search"
+                aria-label="Search events"
                 placeholder="Search events..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
@@ -264,15 +265,17 @@ const EventsCalendar = () => {
               className="gap-2 font-montserrat text-muted-foreground hover:text-foreground sm:self-center"
               onClick={() => setSubscribeDialogOpen(true)}
             >
-              <Plus className="h-4 w-4" />
+              <Plus aria-hidden="true" className="h-4 w-4" />
               Subscribe
             </Button>
           </div>
-          <div className="flex flex-wrap items-center gap-2 border-t bg-muted/30 px-4 py-3">
+          <div role="group" aria-label="Filter events by type" className="flex flex-wrap items-center gap-2 border-t bg-muted/30 px-4 py-3">
             <span className="mr-1 font-montserrat text-xs font-semibold uppercase tracking-wider text-muted-foreground">
               Filter
             </span>
             <button
+              type="button"
+              aria-pressed={filter === "all"}
               onClick={() => setFilter("all")}
               className={`font-montserrat rounded-full px-3 py-1 text-xs font-medium transition-colors ${
                 filter === "all"
@@ -285,6 +288,8 @@ const EventsCalendar = () => {
             {eventStatuses.map((status) => (
               <button
                 key={status.id}
+                type="button"
+                aria-pressed={filter === status.id}
                 onClick={() => setFilter(status.id)}
                 className={`font-montserrat inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium transition-colors ${
                   filter === status.id
@@ -293,6 +298,7 @@ const EventsCalendar = () => {
                 }`}
               >
                 <span
+                  aria-hidden="true"
                   className="h-2 w-2 rounded-full"
                   style={{ backgroundColor: status.color }}
                 />
@@ -301,6 +307,16 @@ const EventsCalendar = () => {
             ))}
           </div>
         </div>
+
+        <p className="mb-4 font-montserrat text-sm text-muted-foreground">
+          <span aria-live="polite">
+            {filteredEvents.length} {filteredEvents.length === 1 ? "event" : "events"} found.
+          </span>{" "}
+          Prefer a list?{" "}
+          <Link to="/events/list" className="text-foreground underline underline-offset-4 hover:text-primary">
+            See every event as a list
+          </Link>
+        </p>
 
         {/* Full Calendar */}
         {events.length === 0 ? (
@@ -320,12 +336,15 @@ const EventsCalendar = () => {
               <CalendarHeader />
               <CalendarBody features={filteredEvents}>
                 {({ feature }) => (
-                  <div
+                  <button
+                    key={feature.id}
+                    type="button"
                     onClick={() => setSelectedEvent(feature)}
-                    className="cursor-pointer"
+                    aria-label={`${feature.name}, ${feature.startAt.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })}, ${feature.status.name}`}
+                    className="block a11y-contrast:text-foreground a11y-targets:!min-w-0 w-full rounded-sm text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   >
-                    <CalendarItem key={feature.id} feature={feature} />
-                  </div>
+                    <CalendarItem feature={feature} />
+                  </button>
                 )}
               </CalendarBody>
             </CalendarProvider>
@@ -342,12 +361,14 @@ const EventsCalendar = () => {
                 </Badge>
               </div>
               <DialogTitle className="font-oswald text-3xl">{selectedEvent?.name}</DialogTitle>
-              <DialogDescription className="font-montserrat space-y-3 text-base">
+              <DialogDescription asChild>
+                <div className="font-montserrat space-y-3 text-base">
                 <div>
                   <strong>Date:</strong> {selectedEvent?.endAt.toLocaleDateString()}
                 </div>
                 <div>
                   <strong>Category:</strong> {selectedEvent?.status.name}
+                </div>
                 </div>
               </DialogDescription>
             </DialogHeader>
@@ -356,11 +377,9 @@ const EventsCalendar = () => {
                 Join us for this exciting event! More details coming soon.
               </p>
               <div className="flex gap-3">
-                <Link to="/get-involved" className="flex-1">
-                  <Button className="font-montserrat font-semibold w-full">
-                    Sign Up to Volunteer
-                  </Button>
-                </Link>
+                <Button asChild className="font-montserrat font-semibold flex-1">
+                  <Link to="/get-involved">Sign Up to Volunteer</Link>
+                </Button>
                 {selectedEvent && getEventById(selectedEvent.id) && (
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>

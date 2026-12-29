@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Loader2, Pencil, Plus, Star, Trash2 } from "lucide-react";
+import LoadingState from "@/components/app/LoadingState";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -88,7 +89,7 @@ export default function SponsorsManager({ openCreate, onOpenCreateConsumed }: Pr
   };
 
   if (loading) {
-    return <div className="flex items-center justify-center py-12"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>;
+    return <LoadingState className="py-12" />;
   }
 
   return (
@@ -96,25 +97,25 @@ export default function SponsorsManager({ openCreate, onOpenCreateConsumed }: Pr
       <div className="flex items-center justify-between">
         <p className="text-sm text-muted-foreground">{sponsors.length} sponsors on the public site</p>
         <Button size="sm" onClick={() => { resetForm(); setDialogOpen(true); }}>
-          <Plus className="h-3.5 w-3.5 mr-1.5" /> Add Sponsor
+          <Plus aria-hidden="true" className="h-3.5 w-3.5 mr-1.5" /> Add Sponsor
         </Button>
       </div>
 
       {sponsors.length === 0 ? (
         <div className="bg-background border border-dashed border-border rounded-lg p-12 text-center">
-          <Star className="h-8 w-8 text-muted-foreground mx-auto mb-3" />
+          <Star aria-hidden="true" className="h-8 w-8 text-muted-foreground mx-auto mb-3" />
           <p className="text-sm text-muted-foreground mb-4">No sponsors yet.</p>
-          <Button size="sm" onClick={() => setDialogOpen(true)}><Plus className="h-3 w-3 mr-1" /> Add Sponsor</Button>
+          <Button size="sm" onClick={() => setDialogOpen(true)}><Plus aria-hidden="true" className="h-3 w-3 mr-1" /> Add Sponsor</Button>
         </div>
       ) : (
         <div className="bg-background border border-border rounded-lg divide-y divide-border overflow-hidden">
           {sponsors.map(sponsor => (
             <div key={sponsor.id} className="px-4 py-3 flex items-center gap-4 hover:bg-muted/30 transition-colors">
               {sponsor.logo_url ? (
-                <img src={sponsor.logo_url} alt={sponsor.name} className="w-10 h-10 object-contain shrink-0 rounded border border-border p-1" />
+                <img src={sponsor.logo_url} alt="" className="w-10 h-10 object-contain shrink-0 rounded border border-border p-1" />
               ) : (
                 <div className="w-10 h-10 rounded bg-accent flex items-center justify-center shrink-0">
-                  <Star className="h-4 w-4 text-muted-foreground" />
+                  <Star aria-hidden="true" className="h-4 w-4 text-muted-foreground" />
                 </div>
               )}
               <div className="flex-1 min-w-0">
@@ -130,7 +131,7 @@ export default function SponsorsManager({ openCreate, onOpenCreateConsumed }: Pr
                 {sponsor.tier.charAt(0).toUpperCase() + sponsor.tier.slice(1)}
               </span>
               <div className="flex items-center gap-1 shrink-0">
-                <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => {
+                <Button size="icon" variant="ghost" className="h-7 w-7" aria-label={`Edit ${sponsor.name}`} onClick={() => {
                   setEditing(sponsor);
                   setForm({
                     name: sponsor.name, logo_url: sponsor.logo_url,
@@ -139,10 +140,10 @@ export default function SponsorsManager({ openCreate, onOpenCreateConsumed }: Pr
                   });
                   setDialogOpen(true);
                 }}>
-                  <Pencil className="h-3.5 w-3.5" />
+                  <Pencil aria-hidden="true" className="h-3.5 w-3.5" />
                 </Button>
-                <Button size="icon" variant="ghost" className="h-7 w-7 text-destructive hover:text-destructive" onClick={() => handleDelete(sponsor.id)}>
-                  <Trash2 className="h-3.5 w-3.5" />
+                <Button size="icon" variant="ghost" className="h-7 w-7 text-destructive hover:text-destructive" aria-label={`Delete ${sponsor.name}`} onClick={() => handleDelete(sponsor.id)}>
+                  <Trash2 aria-hidden="true" className="h-3.5 w-3.5" />
                 </Button>
               </div>
             </div>
@@ -157,15 +158,15 @@ export default function SponsorsManager({ openCreate, onOpenCreateConsumed }: Pr
           </DialogHeader>
           <form onSubmit={handleSubmit} className="space-y-4 mt-2">
             <div>
-              <Label className="text-xs text-muted-foreground">Name *</Label>
-              <Input value={form.name} onChange={e => setForm({ ...form, name: e.target.value })}
+              <Label htmlFor="sponsors-name" className="text-xs text-muted-foreground">Name *</Label>
+              <Input id="sponsors-name" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })}
                 placeholder="Company name" className="mt-1" required />
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <Label className="text-xs text-muted-foreground">Tier</Label>
+                <Label htmlFor="sponsors-tier" className="text-xs text-muted-foreground">Tier</Label>
                 <Select value={form.tier} onValueChange={v => setForm({ ...form, tier: v })}>
-                  <SelectTrigger className="mt-1"><SelectValue /></SelectTrigger>
+                  <SelectTrigger id="sponsors-tier" className="mt-1"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="platinum">Platinum</SelectItem>
                     <SelectItem value="gold">Gold</SelectItem>
@@ -175,21 +176,21 @@ export default function SponsorsManager({ openCreate, onOpenCreateConsumed }: Pr
                 </Select>
               </div>
               <div>
-                <Label className="text-xs text-muted-foreground">Display Order</Label>
-                <Input type="number" value={form.display_order}
+                <Label htmlFor="sponsors-display-order" className="text-xs text-muted-foreground">Display Order</Label>
+                <Input id="sponsors-display-order" type="number" value={form.display_order}
                   onChange={e => setForm({ ...form, display_order: parseInt(e.target.value) || 0 })}
                   className="mt-1" />
               </div>
             </div>
             <div>
-              <Label className="text-xs text-muted-foreground">Logo URL</Label>
-              <Input type="url" value={form.logo_url}
+              <Label htmlFor="sponsors-logo-url" className="text-xs text-muted-foreground">Logo URL</Label>
+              <Input id="sponsors-logo-url" type="url" value={form.logo_url}
                 onChange={e => setForm({ ...form, logo_url: e.target.value })}
                 placeholder="https://example.com/logo.png" className="mt-1" />
             </div>
             <div>
-              <Label className="text-xs text-muted-foreground">Website</Label>
-              <Input type="url" value={form.website_url}
+              <Label htmlFor="sponsors-website" className="text-xs text-muted-foreground">Website</Label>
+              <Input id="sponsors-website" type="url" value={form.website_url}
                 onChange={e => setForm({ ...form, website_url: e.target.value })}
                 placeholder="https://example.com" className="mt-1" />
             </div>

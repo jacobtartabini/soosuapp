@@ -85,7 +85,7 @@ export const monthsForLocale = (
     .format;
 
   return [...new Array(12).keys()].map((m) =>
-    format(new Date(Date.UTC(2021, m % 12)))
+    format(new Date(2021, m, 1))
   );
 };
 
@@ -128,11 +128,9 @@ const Combobox = ({
       </PopoverTrigger>
       <PopoverContent className="w-40 p-0">
         <Command
-          filter={(value, search) => {
-            const label = data.find((item) => item.value === value)?.label;
-
-            return label?.toLowerCase().includes(search.toLowerCase()) ? 1 : 0;
-          }}
+          filter={(label, search) =>
+            label.toLowerCase().includes(search.toLowerCase()) ? 1 : 0
+          }
         >
           <CommandInput placeholder={labels.search} />
           <CommandList>
@@ -253,7 +251,7 @@ export const CalendarBody = ({ features, children }: CalendarBodyProps) => {
         <div
           key={index}
           className={cn(
-            'relative aspect-square overflow-hidden border-t border-r',
+            'relative min-h-14 overflow-hidden border-t border-r sm:aspect-square a11y-targets:aspect-auto',
             index % 7 === 6 && 'border-r-0'
           )}
         >
@@ -273,7 +271,7 @@ export const CalendarDatePicker = ({
   className,
   children,
 }: CalendarDatePickerProps) => (
-  <div className={cn('flex items-center gap-1', className)}>{children}</div>
+  <div className={cn('flex flex-wrap items-center gap-1', className)}>{children}</div>
 );
 
 export type CalendarMonthPickerProps = {
@@ -345,6 +343,7 @@ export const CalendarDatePagination = ({
   className,
 }: CalendarDatePaginationProps) => {
   const { month, year, setMonth, setYear } = useCalendar();
+  const { locale } = useContext(CalendarContext);
 
   const handlePreviousMonth = () => {
     if (month === 0) {
@@ -366,12 +365,15 @@ export const CalendarDatePagination = ({
 
   return (
     <div className={cn('flex items-center gap-2', className)}>
-      <Button onClick={() => handlePreviousMonth()} variant="ghost" size="icon">
-        <ChevronLeftIcon size={16} />
+      <Button onClick={() => handlePreviousMonth()} variant="ghost" size="icon" className="" aria-label="Previous month">
+        <ChevronLeftIcon aria-hidden="true" size={16} />
       </Button>
-      <Button onClick={() => handleNextMonth()} variant="ghost" size="icon">
-        <ChevronRightIcon size={16} />
+      <Button onClick={() => handleNextMonth()} variant="ghost" size="icon" className="" aria-label="Next month">
+        <ChevronRightIcon aria-hidden="true" size={16} />
       </Button>
+      <span className="sr-only" aria-live="polite">
+        {monthsForLocale(locale)[month]} {year}
+      </span>
     </div>
   );
 };
@@ -381,7 +383,7 @@ export type CalendarDateProps = {
 };
 
 export const CalendarDate = ({ children }: CalendarDateProps) => (
-  <div className="flex items-center justify-between p-3">{children}</div>
+  <div className="flex flex-wrap items-center justify-between gap-2 p-3">{children}</div>
 );
 
 export type CalendarHeaderProps = {
@@ -392,7 +394,7 @@ export const CalendarHeader = ({ className }: CalendarHeaderProps) => {
   const { locale, startDay } = useContext(CalendarContext);
 
   return (
-    <div className={cn('grid flex-grow grid-cols-7', className)}>
+    <div className={cn('grid grid-cols-7', className)}>
       {daysForLocale(locale, startDay).map((day) => (
         <div key={day} className="p-3 text-right text-muted-foreground text-xs">
           {day}

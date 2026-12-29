@@ -111,7 +111,7 @@ const Home = () => {
       <section className="relative -mt-16 min-h-[100svh] flex items-end overflow-hidden bg-black text-white">
         <div className="absolute inset-0">
           <img
-            src="/hero-so.jpg"
+            src="/hero-so.webp"
             alt="Special Olympics Ohio athlete sprinting at the USA Games"
             className="h-full w-full object-cover object-[center_20%] scale-105 animate-ken-burns"
           />
@@ -207,7 +207,7 @@ const Home = () => {
                   <div className="font-display text-2xl sm:text-3xl md:text-4xl text-white tracking-tight">
                     {stat.value}
                   </div>
-                  <div className="mt-2 font-montserrat text-[11px] sm:text-xs uppercase tracking-[0.14em] text-white/50">
+                  <div className="mt-2 font-montserrat text-[11px] sm:text-xs text-white/50 a11y-contrast:text-white/80 uppercase tracking-[0.14em]">
                     {stat.label}
                   </div>
                 </div>
@@ -221,7 +221,8 @@ const Home = () => {
       <section className="bg-background">
         <div className="relative min-h-[55vh] sm:min-h-[70vh] overflow-hidden">
           <img
-            src="/scene-so.jpg"
+            src="/scene-so.webp"
+            loading="lazy"
             alt="Special Olympics Ohio basketball team in a huddle at the USA Games"
             className="absolute inset-0 h-full w-full object-cover object-center"
           />
@@ -246,7 +247,8 @@ const Home = () => {
       <section className="bg-primary text-primary-foreground">
         <div className="relative min-h-[48vh] sm:min-h-[58vh] overflow-hidden">
           <img
-            src="/plunge-so.jpg"
+            src="/plunge-so.webp"
+            loading="lazy"
             alt="Volunteers at a Special Olympics Ohio Polar Plunge, including Buckeyes on the towel line"
             className="absolute inset-0 h-full w-full object-cover object-[center_40%]"
           />
@@ -298,7 +300,7 @@ const Home = () => {
               </Link>
             </div>
           </Reveal>
-          <p className="mt-16 font-montserrat text-[11px] tracking-wide text-muted-foreground/70">
+          <p className="mt-16 font-montserrat text-[11px] text-muted-foreground/70 a11y-contrast:text-muted-foreground tracking-wide">
             Photos from Special Olympics Ohio / USA Games via{" "}
             <a
               href="https://www.flickr.com/photos/soohio/"

@@ -1,127 +1,59 @@
-import { useEffect, useState } from "react";
+import { useMemo } from "react";
 import { Link } from "react-router-dom";
 import { Calendar, Car, MapPin, Clock, Trophy, MessageSquare } from "lucide-react";
 import { format, parseISO } from "date-fns";
-import { supabase } from "@/integrations/supabase/client";
+import { useQuery } from "@tanstack/react-query";
 import { useMember } from "@/hooks/useMemberSession";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import LoadingState from "@/components/app/LoadingState";
+import LoadError from "@/components/app/LoadError";
 import { firstName, formatTime, pickNextRide, pluralize } from "@/lib/member";
+import {
+  announcementCountQuery,
+  enrollmentsQuery,
+  upcomingEventsQuery,
+  upcomingRidesQuery,
+} from "@/lib/memberQueries";
 
-interface UpcomingEvent {
-  id: string;
-  title: string;
-  event_date: string;
-  start_time: string | null;
-  location: string | null;
-  event_type: string | null;
-}
-
-interface NextRide {
-  id: string;
-  pickup_time: string | null;
-  event_title: string;
-  event_date: string;
-  location_name: string | null;
-  driver_name: string | null;
-}
 
 export default function MemberHome() {
   const { user, profile } = useMember();
-  const [events, setEvents] = useState<UpcomingEvent[]>([]);
-  const [sports, setSports] = useState<string[]>([]);
-  const [nextRide, setNextRide] = useState<NextRide | null>(null);
-  const [announcementCount, setAnnouncementCount] = useState(0);
+  const userId = user!.id;
+  const eventsQuery = useQuery(upcomingEventsQuery());
+  const enrollments = useQuery(enrollmentsQuery(userId));
+  const ridesQuery = useQuery(upcomingRidesQuery());
+  const announcements = useQuery(announcementCountQuery(userId));
 
-  useEffect(() => {
-    if (!user) return;
+  const events = (eventsQuery.data ?? []).slice(0, 5);
+  const sports = (enrollments.data ?? []).map((e) => e.name).filter((n): n is string => !!n);
+  const announcementCount = announcements.data ?? 0;
 
-    const today = format(new Date(), "yyyy-MM-dd");
+  const nextRide = useMemo(() => {
+    const mine = (ridesQuery.data ?? []).filter(
+      (r) => r.driver_user_id === userId || r.event_ride_passengers.some((p) => p.user_id === userId),
+    );
+    return pickNextRide(
+      mine.map((r) => ({
+        id: r.id,
+        pickup_time: r.pickup_time,
+        event_title: r.events.title,
+        event_date: r.events.event_date,
+        location_name: r.pickup_locations?.name ?? null,
+        driver_name: r.driverName,
+      })),
+    );
+  }, [ridesQuery.data, userId]);
 
-    supabase
-      .from("events")
-      .select("id, title, event_date, start_time, location, event_type")
-      .gte("event_date", today)
-      .order("event_date")
-      .limit(5)
-      .then(({ data }) => setEvents(data || []));
-
-    supabase
-      .from("sport_enrollments")
-      .select("sports(name)")
-      .eq("user_id", user.id)
-      .then(({ data }) => {
-        const names = (data || [])
-          .map((row: any) => row.sports?.name)
-          .filter(Boolean);
-        setSports(names);
-      });
-
-    supabase
-      .from("announcements")
-      .select("id", { count: "exact", head: true })
-      .then(({ count }) => setAnnouncementCount(count || 0));
-
-    (async () => {
-      const { data: passengerRows } = await supabase
-        .from("event_ride_passengers")
-        .select("ride_id, status")
-        .eq("user_id", user.id)
-        .neq("status", "cancelled");
-
-      const rideIds = (passengerRows || []).map((p) => p.ride_id);
-      let query = supabase
-        .from("event_rides")
-        .select("id, pickup_time, driver_user_id, pickup_location_id, event_id, status")
-        .neq("status", "cancelled")
-        .order("pickup_time");
-
-      if (rideIds.length > 0) {
-        query = query.or(`driver_user_id.eq.${user.id},id.in.(${rideIds.join(",")})`);
-      } else {
-        query = query.eq("driver_user_id", user.id);
-      }
-
-      const { data: rides } = await query.limit(10);
-      if (!rides?.length) {
-        setNextRide(null);
-        return;
-      }
-
-      const eventIds = [...new Set(rides.map((r) => r.event_id))];
-      const locIds = [...new Set(rides.map((r) => r.pickup_location_id).filter(Boolean))] as string[];
-      const driverIds = [...new Set(rides.map((r) => r.driver_user_id))];
-
-      const [{ data: evs }, { data: locs }, { data: profiles }] = await Promise.all([
-        supabase.from("events").select("id, title, event_date").in("id", eventIds).gte("event_date", today),
-        locIds.length
-          ? supabase.from("pickup_locations").select("id, name").in("id", locIds)
-          : Promise.resolve({ data: [] as { id: string; name: string }[] }),
-        supabase.rpc("get_driver_names", { _user_ids: driverIds }),
-      ]);
-
-      const eventMap = Object.fromEntries((evs || []).map((e) => [e.id, e]));
-      const locMap = Object.fromEntries((locs || []).map((l) => [l.id, l.name]));
-      const profileMap = Object.fromEntries((profiles || []).map((p) => [p.user_id, p.full_name]));
-
-      const candidates = rides
-        .map((r) => {
-          const ev = eventMap[r.event_id];
-          if (!ev) return null;
-          return {
-            id: r.id,
-            pickup_time: r.pickup_time,
-            event_title: ev.title,
-            event_date: ev.event_date,
-            location_name: r.pickup_location_id ? locMap[r.pickup_location_id] || null : null,
-            driver_name: profileMap[r.driver_user_id] || null,
-          } as NextRide;
-        })
-        .filter((r): r is NextRide => r !== null);
-
-      setNextRide(pickNextRide(candidates));
-    })();
-  }, [user]);
+  const all = [eventsQuery, enrollments, ridesQuery, announcements];
+  if (all.some((q) => q.isPending && !q.isError)) {
+    return <LoadingState label="Loading your home screen" className="py-16" />;
+  }
+  if (all.some((q) => q.isError && q.data === undefined)) {
+    return (
+      <LoadError what="your home screen" onRetry={() => all.forEach((q) => q.isError && q.refetch())} />
+    );
+  }
 
   return (
     <div className="space-y-6 max-w-4xl">

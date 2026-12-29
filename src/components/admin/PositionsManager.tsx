@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import LoadingState from "@/components/app/LoadingState";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -126,13 +127,13 @@ export default function PositionsManager() {
     fetchAll();
   };
 
-  if (loading) return <div className="flex justify-center py-12"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>;
+  if (loading) return <LoadingState className="py-12" />;
 
   return (
     <div className="space-y-4 max-w-4xl">
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <p className="text-sm text-muted-foreground">Define officer roles and who holds them.</p>
-        <Button size="sm" onClick={openCreate}><Plus className="h-3.5 w-3.5 mr-1.5" /> New Position</Button>
+        <Button size="sm" onClick={openCreate}><Plus aria-hidden="true" className="h-3.5 w-3.5 mr-1.5" /> New Position</Button>
       </div>
 
       {positions.length === 0 ? (
@@ -151,15 +152,15 @@ export default function PositionsManager() {
                 {p.description && <p className="text-xs text-muted-foreground mt-1">{p.description}</p>}
               </div>
               <div className="flex gap-1">
-                <Button size="sm" variant="ghost" onClick={() => openEdit(p)}><Pencil className="h-3 w-3" /></Button>
-                <Button size="sm" variant="ghost" onClick={() => deletePosition(p.id)}><Trash2 className="h-3 w-3 text-destructive" /></Button>
+                <Button size="sm" variant="ghost" aria-label={`Edit ${p.name}`} onClick={() => openEdit(p)}><Pencil aria-hidden="true" className="h-3 w-3" /></Button>
+                <Button size="sm" variant="ghost" aria-label={`Delete ${p.name}`} onClick={() => deletePosition(p.id)}><Trash2 aria-hidden="true" className="h-3 w-3 text-destructive" /></Button>
               </div>
             </div>
             <div className="border-t pt-3 space-y-2">
               <div className="flex items-center justify-between">
                 <p className="text-xs font-medium text-muted-foreground">Assigned ({holders.length})</p>
                 <Button size="sm" variant="outline" onClick={() => { setAssignDialog(p); setAssignUserId(""); }}>
-                  <UserPlus className="h-3 w-3 mr-1" /> Assign
+                  <UserPlus aria-hidden="true" className="h-3 w-3 mr-1" /> Assign<span className="sr-only"> someone to {p.name}</span>
                 </Button>
               </div>
               {holders.length === 0 ? (
@@ -169,8 +170,8 @@ export default function PositionsManager() {
                   {holders.map(h => (
                     <Badge key={h.id} variant="outline" className="gap-1 pl-2 pr-1">
                       {nameFor(h.user_id)}
-                      <button onClick={() => removeAssignment(h.id)} className="hover:bg-destructive/20 rounded p-0.5">
-                        <Trash2 className="h-3 w-3 text-destructive" />
+                      <button type="button" aria-label={`Remove ${nameFor(h.user_id)} from ${p.name}`} onClick={() => removeAssignment(h.id)} className="p-0.5 hover:bg-destructive/20 rounded">
+                        <Trash2 aria-hidden="true" className="h-3 w-3 text-destructive" />
                       </button>
                     </Badge>
                   ))}
@@ -185,8 +186,8 @@ export default function PositionsManager() {
         <DialogContent>
           <DialogHeader><DialogTitle>{editing ? "Edit Position" : "New Position"}</DialogTitle></DialogHeader>
           <div className="space-y-3">
-            <div><Label>Name</Label><Input value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} placeholder="e.g. VP Finance" /></div>
-            <div><Label>Description</Label><Textarea rows={2} value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} /></div>
+            <div><Label htmlFor="positions-name">Name</Label><Input id="positions-name" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} placeholder="e.g. VP Finance" /></div>
+            <div><Label htmlFor="positions-description">Description</Label><Textarea id="positions-description" rows={2} value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} /></div>
             <div className="space-y-2 pt-2">
               <p className="text-xs font-medium text-muted-foreground">Permissions</p>
               {Object.entries(PERM_LABELS).map(([key, label]) => (
@@ -208,8 +209,9 @@ export default function PositionsManager() {
         <DialogContent>
           <DialogHeader><DialogTitle>Assign — {assignDialog?.name}</DialogTitle></DialogHeader>
           <div className="space-y-3">
-            <Label>User</Label>
+            <Label htmlFor="positions-user">User</Label>
             <select
+              id="positions-user"
               className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
               value={assignUserId}
               onChange={e => setAssignUserId(e.target.value)}

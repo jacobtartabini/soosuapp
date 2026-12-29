@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { format, parseISO } from "date-fns";
 import { Loader2, Plus, Trash2 } from "lucide-react";
+import LoadingState from "@/components/app/LoadingState";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,6 +11,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
+import { insertNotifications, readAll } from "@/lib/notify";
+import { pluralize } from "@/lib/member";
 import type { Tables } from "@/integrations/supabase/types";
 
 type Announcement = Tables<"announcements"> & { sports?: { name: string } | null };
@@ -46,7 +49,7 @@ export default function AnnouncementsManager({ userId }: { userId: string }) {
       return;
     }
     setSaving(true);
-    const { data: created, error } = await supabase
+    const { error } = await supabase
       .from("announcements")
       .insert([
         {
@@ -58,45 +61,51 @@ export default function AnnouncementsManager({ userId }: { userId: string }) {
       ])
       .select("id")
       .single();
-    setSaving(false);
     if (error) {
+      setSaving(false);
       toast({ title: "Could not post", description: error.message, variant: "destructive" });
       return;
     }
 
-    // Best-effort: notify enrolled members (or all profiles for club-wide)
+    // Notify everyone the announcement is for. The post itself is already saved.
+    let description: string | undefined;
     try {
-      let userIds: string[] = [];
-      if (form.sport_id === "club") {
-        const { data: profiles } = await supabase.from("profiles").select("user_id");
-        userIds = (profiles || []).map((p) => p.user_id).filter((id) => id !== userId);
-      } else {
-        const { data: enrollments } = await supabase
-          .from("sport_enrollments")
-          .select("user_id")
-          .eq("sport_id", form.sport_id);
-        userIds = (enrollments || []).map((e) => e.user_id).filter((id) => id !== userId);
-      }
-
-      await Promise.all(
-        userIds.slice(0, 100).map((uid) =>
-          supabase.from("notifications").insert({
-            user_id: uid,
-            title: form.title.trim(),
-            body: form.body.trim().slice(0, 280) || null,
-            link: "/app/messages",
-            category: "announcement",
-          })
-        )
+      const sportId = form.sport_id;
+      const people =
+        sportId === "club"
+          ? await readAll((from, to) =>
+              supabase.from("profiles").select("user_id").order("user_id").range(from, to),
+            )
+          : await readAll((from, to) =>
+              supabase
+                .from("sport_enrollments")
+                .select("user_id")
+                .eq("sport_id", sportId)
+                .order("user_id")
+                .range(from, to),
+            );
+      const userIds = people.map((p) => p.user_id).filter((id) => id !== userId);
+      const saved = await insertNotifications(
+        userIds.map((uid) => ({
+          user_id: uid,
+          title: form.title.trim(),
+          body: form.body.trim().slice(0, 280) || null,
+          link: "/app/messages",
+          category: "announcement",
+        })),
       );
+      description =
+        saved === userIds.length
+          ? `${pluralize(saved, "member")} notified.`
+          : `Only ${saved} of ${pluralize(userIds.length, "member")} were notified. Everyone can still read it in Messages.`;
     } catch {
-      // notifications are best-effort
+      description = "Members weren't notified, but they can read it in Messages.";
     }
+    setSaving(false);
 
-    toast({ title: "Announcement posted" });
+    toast({ title: "Announcement posted", description });
     setDialogOpen(false);
     setForm({ title: "", body: "", sport_id: "club" });
-    void created;
     load();
   };
 
@@ -112,9 +121,7 @@ export default function AnnouncementsManager({ userId }: { userId: string }) {
 
   if (loading) {
     return (
-      <div className="flex justify-center py-12">
-        <Loader2 className="h-6 w-6 animate-spin text-primary" />
-      </div>
+      <LoadingState className="py-12" />
     );
   }
 
@@ -123,7 +130,7 @@ export default function AnnouncementsManager({ userId }: { userId: string }) {
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <p className="text-sm text-muted-foreground">Club-wide or sport-specific updates.</p>
         <Button size="sm" onClick={() => setDialogOpen(true)}>
-          <Plus className="h-3.5 w-3.5 mr-1.5" /> New announcement
+          <Plus aria-hidden="true" className="h-3.5 w-3.5 mr-1.5" /> New announcement
         </Button>
       </div>
 
@@ -149,9 +156,10 @@ export default function AnnouncementsManager({ userId }: { userId: string }) {
                 variant="ghost"
                 size="icon"
                 className="h-8 w-8 text-destructive shrink-0"
+                aria-label={`Delete ${a.title}`}
                 onClick={() => handleDelete(a.id)}
               >
-                <Trash2 className="h-3.5 w-3.5" />
+                <Trash2 aria-hidden="true" className="h-3.5 w-3.5" />
               </Button>
             </div>
           ))}
@@ -165,9 +173,9 @@ export default function AnnouncementsManager({ userId }: { userId: string }) {
           </DialogHeader>
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-1.5">
-              <Label>Audience</Label>
+              <Label htmlFor="announcements-audience">Audience</Label>
               <Select value={form.sport_id} onValueChange={(v) => setForm({ ...form, sport_id: v })}>
-                <SelectTrigger>
+                <SelectTrigger id="announcements-audience">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -181,12 +189,12 @@ export default function AnnouncementsManager({ userId }: { userId: string }) {
               </Select>
             </div>
             <div className="space-y-1.5">
-              <Label>Title *</Label>
-              <Input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} required />
+              <Label htmlFor="announcements-title">Title *</Label>
+              <Input id="announcements-title" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} required />
             </div>
             <div className="space-y-1.5">
-              <Label>Message</Label>
-              <Textarea
+              <Label htmlFor="announcements-message">Message</Label>
+              <Textarea id="announcements-message"
                 value={form.body}
                 onChange={(e) => setForm({ ...form, body: e.target.value })}
                 rows={5}
@@ -197,7 +205,7 @@ export default function AnnouncementsManager({ userId }: { userId: string }) {
                 Cancel
               </Button>
               <Button type="submit" disabled={saving}>
-                {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : "Post"}
+                {saving ? <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" /> : "Post"}
               </Button>
             </div>
           </form>

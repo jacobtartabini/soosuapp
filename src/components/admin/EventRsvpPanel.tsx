@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
 import { Loader2, Bell, Users } from "lucide-react";
+import LoadingState from "@/components/app/LoadingState";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { chunk, insertNotifications, mapWithLimit } from "@/lib/notify";
 import { useToast } from "@/hooks/use-toast";
 
 interface RsvpRow {
@@ -37,10 +39,14 @@ export default function EventRsvpPanel({
       return;
     }
     const userIds = (rsvps || []).map((r) => r.user_id);
-    const { data: profiles } = userIds.length
-      ? await supabase.from("profiles").select("user_id, full_name, email").in("user_id", userIds)
-      : { data: [] as { user_id: string; full_name: string; email: string | null }[] };
-    const map = Object.fromEntries((profiles || []).map((p) => [p.user_id, p]));
+    // Batched so a few hundred ids don't make the request URL too long.
+    const profiles = (
+      await mapWithLimit(chunk(userIds, 100), 3, async (ids) => {
+        const { data } = await supabase.from("profiles").select("user_id, full_name, email").in("user_id", ids);
+        return data ?? [];
+      })
+    ).flat();
+    const map = Object.fromEntries(profiles.map((p) => [p.user_id, p]));
     setRows(
       (rsvps || []).map((r) => ({
         ...r,
@@ -63,33 +69,29 @@ export default function EventRsvpPanel({
       return;
     }
     setSending(true);
-    let ok = 0;
-    for (const r of going) {
-      const { error } = await supabase.from("notifications").insert({
-        user_id: r.user_id,
-        title: `Reminder: ${eventTitle}`,
-        body: `You're marked ${r.status === "going" ? "going" : "maybe"} for this event. Check rides and pickup details in the member app.`,
-        link: "/app/schedule",
-        category: "event_reminder",
-      });
-      if (!error) ok += 1;
+    const reminder = (r: RsvpRow) => ({
+      user_id: r.user_id,
+      title: `Reminder: ${eventTitle}`,
+      body: `You're marked ${r.status === "going" ? "going" : "maybe"} for this event. Check rides and pickup details in the member app.`,
+      link: "/app/schedule",
+      category: "event_reminder",
+    });
 
-      // Also try email via edge function when available
+    // send-notification saves the in-app notification and emails it. Five at a
+    // time is quick for a full club without flooding the email service.
+    const sent = await mapWithLimit(going, 5, async (r) => {
       try {
-        await supabase.functions.invoke("send-notification", {
-          body: {
-            user_id: r.user_id,
-            title: `Reminder: ${eventTitle}`,
-            body: `You're marked ${r.status === "going" ? "going" : "maybe"} for this event. Open the member app for rides and pickup details.`,
-            link: "/app/schedule",
-            category: "event_reminder",
-            email: true,
-          },
+        const { error } = await supabase.functions.invoke("send-notification", {
+          body: { ...reminder(r), email: true },
         });
+        return !error;
       } catch {
-        // edge function may require finance permission; in-app notification already sent
+        return false;
       }
-    }
+    });
+    // Anyone the function couldn't reach still gets the in-app notification.
+    const missed = going.filter((_, i) => !sent[i]);
+    const ok = sent.filter(Boolean).length + (await insertNotifications(missed.map(reminder)));
     setSending(false);
     toast({ title: `Sent ${ok} reminder${ok === 1 ? "" : "s"}` });
   };
@@ -102,9 +104,7 @@ export default function EventRsvpPanel({
 
   if (loading) {
     return (
-      <div className="flex justify-center py-6">
-        <Loader2 className="h-5 w-5 animate-spin text-primary" />
-      </div>
+      <LoadingState className="py-6" />
     );
   }
 
@@ -112,13 +112,13 @@ export default function EventRsvpPanel({
     <div className="space-y-3">
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <div className="flex items-center gap-2 text-sm">
-          <Users className="h-4 w-4" />
+          <Users aria-hidden="true" className="h-4 w-4" />
           <Badge variant="outline">{counts.going} going</Badge>
           <Badge variant="secondary">{counts.maybe} maybe</Badge>
           <Badge variant="outline">{counts.not_going} can&apos;t go</Badge>
         </div>
         <Button size="sm" variant="outline" onClick={sendReminder} disabled={sending}>
-          {sending ? <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" /> : <Bell className="h-3.5 w-3.5 mr-1.5" />}
+          {sending ? <Loader2 aria-hidden="true" className="h-3.5 w-3.5 mr-1.5 animate-spin" /> : <Bell aria-hidden="true" className="h-3.5 w-3.5 mr-1.5" />}
           Send reminder
         </Button>
       </div>
