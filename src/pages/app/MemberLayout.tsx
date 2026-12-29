@@ -2,12 +2,13 @@ import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import {
   Calendar, Car, Home, LogOut, MessageSquare, Trophy, UserRound, Shield, Menu, X,
 } from "lucide-react";
-import { useState, useEffect, useRef } from "react";
+import { Suspense, useState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { useMemberSession } from "@/hooks/useMemberSession";
 import NotificationsBell from "@/components/admin/NotificationsBell";
 import LoadingState from "@/components/app/LoadingState";
+import LoadError from "@/components/app/LoadError";
 import { MEMBER_NAV, pageTitleFor } from "@/lib/member";
 
 const NAV_ICONS = {
@@ -23,7 +24,7 @@ export default function MemberLayout() {
   const navigate = useNavigate();
   const location = useLocation();
   const session = useMemberSession();
-  const { user, profile, loading, portalAccess } = session;
+  const { user, profile, loading, loadFailed, retry, portalAccess } = session;
   const [mobileOpen, setMobileOpen] = useState(false);
   const mainRef = useRef<HTMLElement>(null);
   const asideRef = useRef<HTMLElement>(null);
@@ -196,7 +197,9 @@ export default function MemberLayout() {
           tabIndex={-1}
           className="flex-1 p-4 md:p-6 overflow-auto focus:outline-none"
         >
-          {needsOnboarding && location.pathname !== "/app/profile" ? (
+          {loadFailed ? (
+            <LoadError what="your profile" onRetry={retry} />
+          ) : needsOnboarding && location.pathname !== "/app/profile" ? (
             <div className="max-w-lg mx-auto bg-background border border-border rounded-lg p-6 space-y-3">
               <h1 className="text-xl font-semibold">Welcome to SOOSU</h1>
               <p className="text-sm text-muted-foreground">
@@ -205,7 +208,9 @@ export default function MemberLayout() {
               <Button className="min-h-11" onClick={() => navigate("/app/profile")}>Complete profile</Button>
             </div>
           ) : (
-            <Outlet context={session} />
+            <Suspense fallback={<LoadingState label="Loading page" className="py-16" />}>
+              <Outlet context={session} />
+            </Suspense>
           )}
         </main>
       </div>

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import LoadingState from "@/components/app/LoadingState";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -122,7 +123,7 @@ export default function MyReimbursements({ userId }: { userId: string }) {
     window.open(data.signedUrl, "_blank");
   };
 
-  if (loading) return <div className="flex justify-center py-12"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>;
+  if (loading) return <LoadingState className="py-12" />;
 
   return (
     <div className="space-y-6 max-w-5xl">
@@ -143,12 +144,12 @@ export default function MyReimbursements({ userId }: { userId: string }) {
 
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <p className="text-sm text-muted-foreground">Submit and track expense reimbursements.</p>
-        <Button size="sm" onClick={() => setDialogOpen(true)}><Plus className="h-3.5 w-3.5 mr-1.5" /> New Request</Button>
+        <Button size="sm" onClick={() => setDialogOpen(true)}><Plus aria-hidden="true" className="h-3.5 w-3.5 mr-1.5" /> New Request</Button>
       </div>
 
       {reimbs.length === 0 ? (
         <Card><CardContent className="p-12 text-center text-muted-foreground">
-          <Receipt className="h-10 w-10 mx-auto mb-3 opacity-40" />
+          <Receipt aria-hidden="true" className="h-10 w-10 mx-auto mb-3 opacity-40" />
           No reimbursement requests yet.
         </CardContent></Card>
       ) : (
@@ -174,12 +175,12 @@ export default function MyReimbursements({ userId }: { userId: string }) {
                   <div className="flex gap-2 mt-2 justify-end">
                     {r.receipt_url && (
                       <Button size="sm" variant="outline" onClick={() => openReceipt(r.receipt_url!)}>
-                        <ExternalLink className="h-3 w-3 mr-1" /> Receipt
+                        <ExternalLink aria-hidden="true" className="h-3 w-3 mr-1" /> Receipt
                       </Button>
                     )}
                     {r.status === "pending" && (
-                      <Button size="sm" variant="ghost" onClick={() => handleDelete(r.id)}>
-                        <Trash2 className="h-3 w-3 text-destructive" />
+                      <Button size="sm" variant="ghost" aria-label={`Delete request: ${r.description}`} onClick={() => handleDelete(r.id)}>
+                        <Trash2 aria-hidden="true" className="h-3 w-3 text-destructive" />
                       </Button>
                     )}
                   </div>
@@ -194,28 +195,28 @@ export default function MyReimbursements({ userId }: { userId: string }) {
         <DialogContent>
           <DialogHeader><DialogTitle>New Reimbursement Request</DialogTitle></DialogHeader>
           <div className="space-y-3">
-            <div><Label>Description</Label><Textarea value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} rows={2} placeholder="What was this expense for?" /></div>
+            <div><Label htmlFor="my-reimbursements-description">Description</Label><Textarea id="my-reimbursements-description" value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} rows={2} placeholder="What was this expense for?" /></div>
             <div className="grid grid-cols-2 gap-3">
-              <div><Label>Amount ($)</Label><Input type="number" step="0.01" min="0" value={form.amount} onChange={e => setForm({ ...form, amount: e.target.value })} /></div>
-              <div><Label>Expense Date</Label><Input type="date" value={form.expense_date} onChange={e => setForm({ ...form, expense_date: e.target.value })} /></div>
+              <div><Label htmlFor="my-reimbursements-amount">Amount ($)</Label><Input id="my-reimbursements-amount" type="number" step="0.01" min="0" value={form.amount} onChange={e => setForm({ ...form, amount: e.target.value })} /></div>
+              <div><Label htmlFor="my-reimbursements-expense-date">Expense Date</Label><Input id="my-reimbursements-expense-date" type="date" value={form.expense_date} onChange={e => setForm({ ...form, expense_date: e.target.value })} /></div>
             </div>
             <div>
-              <Label>Category</Label>
+              <Label htmlFor="my-reimbursements-category">Category</Label>
               <Select value={form.category} onValueChange={v => setForm({ ...form, category: v })}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectTrigger id="my-reimbursements-category"><SelectValue /></SelectTrigger>
                 <SelectContent>{CATEGORIES.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
               </Select>
             </div>
             <div>
-              <Label>Receipt (image or PDF)</Label>
-              <Input type="file" accept="image/*,application/pdf" onChange={e => setFile(e.target.files?.[0] || null)} />
+              <Label htmlFor="my-reimbursements-receipt">Receipt (image or PDF)</Label>
+              <Input id="my-reimbursements-receipt" type="file" accept="image/*,application/pdf" onChange={e => setFile(e.target.files?.[0] || null)} />
               {file && <p className="text-xs text-muted-foreground mt-1">{file.name}</p>}
             </div>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setDialogOpen(false)} disabled={submitting}>Cancel</Button>
             <Button onClick={handleSubmit} disabled={submitting}>
-              {submitting && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+              {submitting && <Loader2 aria-hidden="true" className="h-4 w-4 mr-2 animate-spin" />}
               Submit
             </Button>
           </DialogFooter>

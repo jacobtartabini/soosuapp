@@ -78,20 +78,20 @@ export default function OfficerDashboard({
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
         <button onClick={() => onNavigate("tasks")}
           className="text-left bg-background border border-border rounded-lg p-4 hover:border-primary/50 transition-colors">
-          <CheckSquare className="h-4 w-4 text-muted-foreground mb-2" />
+          <CheckSquare aria-hidden="true" className="h-4 w-4 text-muted-foreground mb-2" />
           <div className="text-2xl font-bold">{openTasks}</div>
           <div className="text-xs text-muted-foreground">Open tasks</div>
         </button>
         <button onClick={() => onNavigate("my-reimbursements")}
           className="text-left bg-background border border-border rounded-lg p-4 hover:border-primary/50 transition-colors">
-          <Receipt className="h-4 w-4 text-muted-foreground mb-2" />
+          <Receipt aria-hidden="true" className="h-4 w-4 text-muted-foreground mb-2" />
           <div className="text-sm font-semibold mt-1">Reimbursements</div>
           <div className="text-xs text-muted-foreground">Submit & track expenses</div>
         </button>
         {canManageFinance && (
           <button onClick={() => onNavigate("finance")}
             className="text-left bg-background border border-border rounded-lg p-4 hover:border-primary/50 transition-colors">
-            <DollarSign className="h-4 w-4 text-muted-foreground mb-2" />
+            <DollarSign aria-hidden="true" className="h-4 w-4 text-muted-foreground mb-2" />
             <div className="text-2xl font-bold">{pendingReimbs}</div>
             <div className="text-xs text-muted-foreground">Pending review</div>
           </button>
@@ -121,7 +121,7 @@ export default function OfficerDashboard({
 
           <div>
             <div className="flex items-center justify-between mb-3">
-              <h3 className="text-sm font-semibold">Upcoming Events</h3>
+              <h2 className="text-sm font-semibold">Upcoming Events</h2>
               <Button variant="ghost" size="sm" className="text-xs h-7" onClick={() => onNavigate("events")}>
                 View all <ChevronRight className="h-3 w-3 ml-1" />
               </Button>
@@ -130,7 +130,7 @@ export default function OfficerDashboard({
               <div className="bg-background border border-dashed border-border rounded-lg p-6 text-center">
                 <p className="text-sm text-muted-foreground">No upcoming events.</p>
                 <Button size="sm" className="mt-3" onClick={() => onQuickCreate("events")}>
-                  <Plus className="h-3 w-3 mr-1" /> Add Event
+                  <Plus aria-hidden="true" className="h-3 w-3 mr-1" /> Add Event
                 </Button>
               </div>
             ) : (
@@ -159,19 +159,19 @@ export default function OfficerDashboard({
           </div>
 
           <div>
-            <h3 className="text-sm font-semibold mb-3">Quick Actions</h3>
+            <h2 className="text-sm font-semibold mb-3">Quick Actions</h2>
             <div className="flex flex-wrap gap-2">
               <Button size="sm" variant="outline" onClick={() => onQuickCreate("events")}>
-                <Plus className="h-3 w-3 mr-1" /> New Event
+                <Plus aria-hidden="true" className="h-3 w-3 mr-1" /> New Event
               </Button>
               <Button size="sm" variant="outline" onClick={() => onQuickCreate("leadership")}>
-                <Plus className="h-3 w-3 mr-1" /> Add Leader
+                <Plus aria-hidden="true" className="h-3 w-3 mr-1" /> Add Leader
               </Button>
               <Button size="sm" variant="outline" onClick={() => onQuickCreate("sponsors")}>
-                <Plus className="h-3 w-3 mr-1" /> Add Sponsor
+                <Plus aria-hidden="true" className="h-3 w-3 mr-1" /> Add Sponsor
               </Button>
               <Button size="sm" variant="outline" onClick={() => window.open("/", "_blank")}>
-                <ExternalLink className="h-3 w-3 mr-1" /> View Site
+                <ExternalLink aria-hidden="true" className="h-3 w-3 mr-1" /> View Site
               </Button>
             </div>
           </div>

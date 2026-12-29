@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Loader2 } from "lucide-react";
+import AccessibilitySettings from "@/components/app/AccessibilitySettings";
 import LoadingState from "@/components/app/LoadingState";
 import { parseSeats } from "@/lib/member";
 import { supabase } from "@/integrations/supabase/client";
@@ -192,6 +193,8 @@ export default function MemberProfile() {
         </Button>
       </form>
 
+      <AccessibilitySettings />
+
       <div className="border border-destructive/40 rounded-lg p-5 space-y-3">
         <div>
           <h2 className="text-base font-semibold">Delete account</h2>
@@ -202,7 +205,7 @@ export default function MemberProfile() {
         <AlertDialog>
           <AlertDialogTrigger asChild>
             <Button type="button" variant="destructive" className="w-full" disabled={deleting}>
-              {deleting ? <Loader2 className="h-4 w-4 animate-spin" /> : "Delete my account"}
+              {deleting ? <LoadingState label="Deleting your account" className="[&_svg]:text-current" /> : "Delete my account"}
             </Button>
           </AlertDialogTrigger>
           <AlertDialogContent>
@@ -223,7 +226,7 @@ export default function MemberProfile() {
                 disabled={deleting}
                 className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
               >
-                {deleting ? <Loader2 className="h-4 w-4 animate-spin" /> : "Delete account"}
+                {deleting ? <LoadingState label="Deleting your account" className="[&_svg]:text-current" /> : "Delete account"}
               </AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>

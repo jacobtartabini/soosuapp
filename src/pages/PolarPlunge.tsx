@@ -37,7 +37,7 @@ const PolarPlunge = () => {
         eyebrow="Flagship fundraiser"
         title={"Polar Plunge\n2026"}
         subtitle="Hundreds of Buckeyes diving into freezing water so athletes can keep training. Loud. A little ridiculous. Worth it."
-        imageSrc="/plunge-so.jpg"
+        imageSrc="/plunge-so.webp"
         imageAlt="Volunteers at a Special Olympics Ohio Polar Plunge"
         imagePosition="center 40%"
         actions={
@@ -55,10 +55,10 @@ const PolarPlunge = () => {
       <section className="px-5 sm:px-8 md:px-12 py-16 sm:py-20 bg-foreground text-primary-foreground">
         <div className="mx-auto max-w-3xl">
           <Reveal>
-            <p className="font-montserrat text-[11px] uppercase tracking-[0.22em] text-primary mb-8">
+            <p className="font-montserrat text-[11px] text-primary a11y-contrast:text-red-400 uppercase tracking-[0.22em] mb-8">
               Until plunge day
             </p>
-            <div className="grid grid-cols-4 gap-4 sm:gap-8 border-y border-white/15 py-8">
+            <div role="timer" className="grid grid-cols-4 gap-4 sm:gap-8 border-y border-white/15 py-8">
               {[
                 { value: timeRemaining.days, label: "days" },
                 { value: timeRemaining.hours, label: "hours" },
@@ -69,7 +69,7 @@ const PolarPlunge = () => {
                   <div className="font-display text-3xl sm:text-5xl md:text-6xl tracking-tight">
                     {unit.value}
                   </div>
-                  <div className="mt-2 font-montserrat text-[11px] uppercase tracking-[0.16em] text-white/50">
+                  <div className="mt-2 font-montserrat text-[11px] text-white/50 a11y-contrast:text-white/80 uppercase tracking-[0.16em]">
                     {unit.label}
                   </div>
                 </div>
@@ -154,7 +154,7 @@ const PolarPlunge = () => {
                   <div className="font-display text-3xl sm:text-4xl md:text-5xl tracking-tight text-white">
                     {stat.value}
                   </div>
-                  <div className="mt-2 font-montserrat text-[11px] sm:text-xs uppercase tracking-[0.14em] text-white/50">
+                  <div className="mt-2 font-montserrat text-[11px] sm:text-xs text-white/50 a11y-contrast:text-white/80 break-words hyphens-auto uppercase tracking-[0.14em]">
                     {stat.label}
                   </div>
                 </div>
@@ -165,18 +165,18 @@ const PolarPlunge = () => {
           <Reveal delay={100}>
             <div className="mt-14 grid sm:grid-cols-2 gap-10">
               <div>
-                <p className="font-montserrat text-[11px] uppercase tracking-[0.18em] text-primary mb-3">
+                <p className="font-montserrat text-[11px] text-primary a11y-contrast:text-red-400 uppercase tracking-[0.18em] mb-3">
                   Top fundraising team
                 </p>
                 <p className="font-display text-2xl tracking-tight mb-1">OSU Football</p>
-                <p className="font-montserrat text-white/55">$8,500 raised</p>
+                <p className="font-montserrat text-white/55 a11y-contrast:text-white/80">$8,500 raised</p>
               </div>
               <div>
-                <p className="font-montserrat text-[11px] uppercase tracking-[0.18em] text-primary mb-3">
+                <p className="font-montserrat text-[11px] text-primary a11y-contrast:text-red-400 uppercase tracking-[0.18em] mb-3">
                   Top individual
                 </p>
                 <p className="font-display text-2xl tracking-tight mb-1">Emma Johnson</p>
-                <p className="font-montserrat text-white/55">$2,300 raised</p>
+                <p className="font-montserrat text-white/55 a11y-contrast:text-white/80">$2,300 raised</p>
               </div>
             </div>
           </Reveal>

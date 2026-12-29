@@ -1,41 +1,35 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Loader2, Trophy } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useMember } from "@/hooks/useMemberSession";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
-import type { Tables } from "@/integrations/supabase/types";
 import LoadingState from "@/components/app/LoadingState";
-
-type Sport = Tables<"sports">;
+import LoadError from "@/components/app/LoadError";
+import { activeSportsQuery, enrollmentsQuery, memberKeys } from "@/lib/memberQueries";
 
 export default function MemberSports() {
   const { user } = useMember();
   const { toast } = useToast();
-  const [sports, setSports] = useState<Sport[]>([]);
-  const [enrolled, setEnrolled] = useState<Set<string>>(new Set());
-  const [loading, setLoading] = useState(true);
+  const queryClient = useQueryClient();
+  const userId = user!.id;
+  const sportsQuery = useQuery(activeSportsQuery());
+  const enrollments = useQuery(enrollmentsQuery(userId));
   const [busyId, setBusyId] = useState<string | null>(null);
 
-  const load = async () => {
-    if (!user) return;
-    setLoading(true);
-    const [{ data: sportRows }, { data: enrollmentRows }] = await Promise.all([
-      supabase.from("sports").select("*").eq("active", true).order("name"),
-      supabase.from("sport_enrollments").select("sport_id").eq("user_id", user.id),
-    ]);
-    setSports(sportRows || []);
-    setEnrolled(new Set((enrollmentRows || []).map((e) => e.sport_id)));
-    setLoading(false);
+  const sports = sportsQuery.data ?? [];
+  const enrolled = new Set((enrollments.data ?? []).map((e) => e.sportId));
+
+  // Enrolling also changes which sport announcements this member can see.
+  const enrollmentChanged = () => {
+    void queryClient.invalidateQueries({ queryKey: memberKeys.announcements(userId) });
+    return queryClient.invalidateQueries({ queryKey: memberKeys.enrollments(userId) });
   };
 
-  useEffect(() => {
-    load();
-  }, [user]);
-
   const toggle = async (sportId: string) => {
-    if (!user) return;
+    if (!user || busyId) return;
     setBusyId(sportId);
     const sportName = sports.find((s) => s.id === sportId)?.name ?? "this sport";
     const isIn = enrolled.has(sportId);
@@ -47,11 +41,7 @@ export default function MemberSports() {
         .eq("sport_id", sportId);
       if (error) toast({ title: `Could not leave ${sportName}`, description: error.message, variant: "destructive" });
       else {
-        setEnrolled((prev) => {
-          const next = new Set(prev);
-          next.delete(sportId);
-          return next;
-        });
+        await enrollmentChanged();
         toast({ title: `You left ${sportName}` });
       }
     } else {
@@ -62,15 +52,25 @@ export default function MemberSports() {
       });
       if (error) toast({ title: `Could not enroll in ${sportName}`, description: error.message, variant: "destructive" });
       else {
-        setEnrolled((prev) => new Set(prev).add(sportId));
+        await enrollmentChanged();
         toast({ title: `You're enrolled in ${sportName}` });
       }
     }
     setBusyId(null);
   };
 
-  if (loading) {
-    return <LoadingState label="Loading sports" className="py-16" />;
+  if (!sportsQuery.data || !enrollments.data) {
+    return sportsQuery.isError || enrollments.isError ? (
+      <LoadError
+        what="sports"
+        onRetry={() => {
+          void sportsQuery.refetch();
+          void enrollments.refetch();
+        }}
+      />
+    ) : (
+      <LoadingState label="Loading sports" className="py-16" />
+    );
   }
 
   return (
@@ -106,7 +106,7 @@ export default function MemberSports() {
                   size="sm"
                   className="min-h-11 min-w-[6rem]"
                   variant={isIn ? "outline" : "default"}
-                  disabled={busy}
+                  aria-disabled={busy}
                   aria-busy={busy || undefined}
                   aria-label={busy ? `Saving ${s.name}` : isIn ? `Leave ${s.name}` : `Enroll in ${s.name}`}
                   onClick={() => toggle(s.id)}

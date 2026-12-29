@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from "react";
+import LoadingState from "@/components/app/LoadingState";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { readAll } from "@/lib/notify";
 import { useToast } from "@/hooks/use-toast";
 import { Loader2, Plus, Pencil, Trash2, Upload, Download, Users, Link2, Link2Off } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -74,19 +76,20 @@ export default function MembersManager({ userId }: Props) {
 
   const load = async () => {
     setLoading(true);
-    const [{ data, error }, { data: profiles }] = await Promise.all([
-      supabase.from("members").select("*").order("name"),
-      supabase.from("profiles").select("email, user_id"),
-    ]);
-    if (error) toast({ title: "Failed to load members", description: error.message, variant: "destructive" });
-    setMembers((data as Member[]) || []);
-    setLinkedEmails(
-      new Set(
-        (profiles || [])
-          .map((p) => (p.email || "").toLowerCase())
-          .filter(Boolean)
-      )
-    );
+    try {
+      const [rows, profiles] = await Promise.all([
+        readAll((from, to) => supabase.from("members").select("*").order("name").order("id").range(from, to)),
+        readAll((from, to) => supabase.from("profiles").select("email").order("user_id").range(from, to)),
+      ]);
+      setMembers(rows as Member[]);
+      setLinkedEmails(new Set(profiles.map((p) => (p.email || "").toLowerCase()).filter(Boolean)));
+    } catch (error) {
+      toast({
+        title: "Failed to load members",
+        description: (error as { message?: string }).message,
+        variant: "destructive",
+      });
+    }
     setLoading(false);
   };
 
@@ -154,27 +157,29 @@ export default function MembersManager({ userId }: Props) {
     return m.name.toLowerCase().includes(q) || (m.email || "").toLowerCase().includes(q);
   });
 
-  if (loading) return <div className="flex items-center justify-center py-12"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>;
+  if (loading) return <LoadingState className="py-12" />;
 
   return (
     <div className="space-y-4 max-w-5xl">
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <p className="text-sm text-muted-foreground">{members.length} total club member{members.length === 1 ? "" : "s"}</p>
         <div className="flex items-center gap-2 flex-wrap">
-          <input ref={fileRef} type="file" accept=".csv,text/csv" className="hidden" onChange={handleImport} />
+          <input ref={fileRef} type="file" accept=".csv,text/csv" className="hidden" aria-label="Members CSV file" onChange={handleImport} />
           <Button size="sm" variant="outline" onClick={() => fileRef.current?.click()} disabled={importing}>
-            {importing ? <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" /> : <Upload className="h-3.5 w-3.5 mr-1.5" />} Import CSV
+            {importing ? <Loader2 aria-hidden="true" className="h-3.5 w-3.5 mr-1.5 animate-spin" /> : <Upload aria-hidden="true" className="h-3.5 w-3.5 mr-1.5" />} Import CSV
           </Button>
           <Button size="sm" variant="outline" onClick={handleExport} disabled={members.length === 0}>
-            <Download className="h-3.5 w-3.5 mr-1.5" /> Export CSV
+            <Download aria-hidden="true" className="h-3.5 w-3.5 mr-1.5" /> Export CSV
           </Button>
           <Button size="sm" onClick={openAdd}>
-            <Plus className="h-3.5 w-3.5 mr-1.5" /> Add Member
+            <Plus aria-hidden="true" className="h-3.5 w-3.5 mr-1.5" /> Add Member
           </Button>
         </div>
       </div>
 
       <Input
+        type="search"
+        aria-label="Search members by name or email"
         placeholder="Search by name or email..."
         value={search}
         onChange={e => setSearch(e.target.value)}
@@ -183,12 +188,12 @@ export default function MembersManager({ userId }: Props) {
 
       {filtered.length === 0 ? (
         <div className="bg-background border border-dashed border-border rounded-lg p-12 text-center">
-          <Users className="h-8 w-8 text-muted-foreground mx-auto mb-3" />
+          <Users aria-hidden="true" className="h-8 w-8 text-muted-foreground mx-auto mb-3" />
           <p className="text-sm text-muted-foreground mb-4">
             {members.length === 0 ? "No members yet. Add one or import a CSV." : "No members match your search."}
           </p>
           {members.length === 0 && (
-            <Button size="sm" onClick={openAdd}><Plus className="h-3 w-3 mr-1" /> Add Member</Button>
+            <Button size="sm" onClick={openAdd}><Plus aria-hidden="true" className="h-3 w-3 mr-1" /> Add Member</Button>
           )}
         </div>
       ) : (
@@ -203,21 +208,21 @@ export default function MembersManager({ userId }: Props) {
                     <p className="text-sm font-medium truncate">{m.name}</p>
                     {hasAccount ? (
                       <Badge variant="secondary" className="shrink-0 text-[10px]">
-                        <Link2 className="h-3 w-3 mr-1" /> Account linked
+                        <Link2 aria-hidden="true" className="h-3 w-3 mr-1" /> Account linked
                       </Badge>
                     ) : (
                       <Badge variant="outline" className="shrink-0 text-[10px] text-muted-foreground">
-                        <Link2Off className="h-3 w-3 mr-1" /> No account
+                        <Link2Off aria-hidden="true" className="h-3 w-3 mr-1" /> No account
                       </Badge>
                     )}
                   </div>
                   {m.email && <p className="text-xs text-muted-foreground truncate">{m.email}</p>}
                 </div>
-                <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => openEdit(m)}>
-                  <Pencil className="h-3.5 w-3.5" />
+                <Button variant="ghost" size="icon" className="h-8 w-8" aria-label={`Edit ${m.name}`} onClick={() => openEdit(m)}>
+                  <Pencil aria-hidden="true" className="h-3.5 w-3.5" />
                 </Button>
-                <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:text-destructive" onClick={() => handleDelete(m.id)}>
-                  <Trash2 className="h-3.5 w-3.5" />
+                <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:text-destructive" aria-label={`Delete ${m.name}`} onClick={() => handleDelete(m.id)}>
+                  <Trash2 aria-hidden="true" className="h-3.5 w-3.5" />
                 </Button>
               </div>
               );

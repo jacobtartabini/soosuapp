@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Loader2 } from "lucide-react";
+import LoadingState from "@/components/app/LoadingState";
 import { supabase } from "@/integrations/supabase/client";
 import { PageOpener } from "@/components/marketing/PageHero";
 import { Reveal } from "@/components/marketing/Reveal";
@@ -38,9 +38,7 @@ const CurrentSponsors = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
-      </div>
+      <LoadingState size="lg" label="Loading page" className="min-h-screen" />
     );
   }
 
@@ -90,6 +88,7 @@ const CurrentSponsors = () => {
                         <img
                           src={sponsor.logo_url}
                           alt=""
+                          loading="lazy"
                           className="max-h-full max-w-[160px] object-contain"
                         />
                       </div>
@@ -105,6 +104,7 @@ const CurrentSponsors = () => {
                         className="font-montserrat text-sm underline underline-offset-4 decoration-foreground/25 hover:decoration-foreground/70"
                       >
                         Visit website
+                        <span className="sr-only"> of {sponsor.name} (opens in a new tab)</span>
                       </a>
                     )}
                   </article>

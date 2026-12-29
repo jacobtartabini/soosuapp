@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
+import { useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { format, parseISO } from "date-fns";
 import { Car, Clock, Loader2, MapPin, Plus, Users } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -11,29 +12,25 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
-import type { Tables } from "@/integrations/supabase/types";
 import LoadingState from "@/components/app/LoadingState";
-import { formatTime, parseSeats, pluralize, seatsLeft as countSeatsLeft, seatsTaken as countSeatsTaken } from "@/lib/member";
-
-type Event = Tables<"events">;
-type Ride = Tables<"event_rides">;
-type Pickup = Tables<"pickup_locations">;
-type Passenger = Tables<"event_ride_passengers">;
-
-interface RideView extends Ride {
-  event?: Event;
-  pickup?: Pickup | null;
-  driverName?: string;
-  passengers: Passenger[];
-}
+import LoadError from "@/components/app/LoadError";
+import {
+  memberKeys,
+  pickupLocationsQuery,
+  upcomingEventsQuery,
+  upcomingRidesQuery,
+  type MemberRide,
+} from "@/lib/memberQueries";
+import { formatTime, isRideFullError, parseSeats, pluralize, seatsLeft as countSeatsLeft, seatsTaken as countSeatsTaken } from "@/lib/member";
 
 export default function MemberRides() {
   const { user, profile, refreshProfile } = useMember();
   const { toast } = useToast();
-  const [events, setEvents] = useState<Event[]>([]);
-  const [rides, setRides] = useState<RideView[]>([]);
-  const [pickups, setPickups] = useState<Pickup[]>([]);
-  const [loading, setLoading] = useState(true);
+  const queryClient = useQueryClient();
+  const ridesQuery = useQuery(upcomingRidesQuery());
+  const events = useQuery(upcomingEventsQuery()).data ?? [];
+  const pickups = useQuery(pickupLocationsQuery()).data ?? [];
+  const [busyRideId, setBusyRideId] = useState<string | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [form, setForm] = useState({
     event_id: "",
@@ -44,60 +41,7 @@ export default function MemberRides() {
   });
   const [saving, setSaving] = useState(false);
 
-  const load = async () => {
-    if (!user) return;
-    setLoading(true);
-    const today = format(new Date(), "yyyy-MM-dd");
-
-    const [{ data: evs }, { data: rideRows }, { data: locs }, { data: passengers }] = await Promise.all([
-      supabase.from("events").select("*").gte("event_date", today).order("event_date"),
-      supabase.from("event_rides").select("*").neq("status", "cancelled").order("created_at", { ascending: false }),
-      supabase.from("pickup_locations").select("*").eq("active", true).order("name"),
-      supabase.from("event_ride_passengers").select("*").neq("status", "cancelled"),
-    ]);
-
-    const eventList = evs || [];
-    const eventMap = Object.fromEntries(eventList.map((e) => [e.id, e]));
-    const locMap = Object.fromEntries((locs || []).map((l) => [l.id, l]));
-    const passengersByRide = (passengers || []).reduce<Record<string, Passenger[]>>((acc, p) => {
-      (acc[p.ride_id] ||= []).push(p);
-      return acc;
-    }, {});
-
-    const driverIds = [...new Set((rideRows || []).map((r) => r.driver_user_id))];
-    const { data: profiles } = driverIds.length
-      ? await supabase.rpc("get_driver_names", { _user_ids: driverIds })
-      : { data: [] as { user_id: string; full_name: string }[] };
-    const profileMap = Object.fromEntries((profiles || []).map((p) => [p.user_id, p.full_name]));
-
-    const views: RideView[] = (rideRows || [])
-      .filter((r) => eventMap[r.event_id])
-      .map((r) => ({
-        ...r,
-        event: eventMap[r.event_id],
-        pickup: r.pickup_location_id ? locMap[r.pickup_location_id] || null : null,
-        driverName: profileMap[r.driver_user_id],
-        passengers: passengersByRide[r.id] || [],
-      }));
-
-    setEvents(eventList);
-    setPickups(locs || []);
-    setRides(views);
-    setLoading(false);
-  };
-
-  useEffect(() => {
-    load();
-  }, [user]);
-
-  const myRideIds = useMemo(() => {
-    if (!user) return new Set<string>();
-    return new Set(
-      rides
-        .filter((r) => r.driver_user_id === user.id || r.passengers.some((p) => p.user_id === user.id))
-        .map((r) => r.id)
-    );
-  }, [rides, user]);
+  const reloadRides = () => queryClient.invalidateQueries({ queryKey: memberKeys.rides });
 
   const createRide = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -129,52 +73,64 @@ export default function MemberRides() {
     toast({ title: "Ride posted" });
     setDialogOpen(false);
     setForm({ event_id: "", pickup_location_id: "", pickup_time: "", seats_total: String(profile?.can_drive_seats || 4), notes: "" });
-    load();
+    void reloadRides();
   };
 
-  const joinRide = async (ride: RideView) => {
-    if (!user) return;
-    if (countSeatsLeft(ride.seats_total, ride.passengers) === 0) {
-      toast({ title: "This ride is full", variant: "destructive" });
-      return;
-    }
+  const joinRide = async (ride: MemberRide) => {
+    if (!user || busyRideId) return;
+    setBusyRideId(ride.id);
     const { error } = await supabase.from("event_ride_passengers").upsert(
       { ride_id: ride.id, user_id: user.id, status: "confirmed" },
       { onConflict: "ride_id,user_id" }
     );
-    if (error) toast({ title: "Could not join", description: error.message, variant: "destructive" });
-    else {
+    if (isRideFullError(error)) {
+      toast({
+        title: "This ride just filled up",
+        description: "Someone took the last seat. Please pick another ride.",
+        variant: "destructive",
+      });
+    } else if (error) {
+      toast({ title: "Could not join", description: error.message, variant: "destructive" });
+    } else {
       toast({ title: "You're on this ride" });
-      load();
     }
+    await reloadRides();
+    setBusyRideId(null);
   };
 
-  const leaveRide = async (ride: RideView) => {
-    if (!user) return;
+  const leaveRide = async (ride: MemberRide) => {
+    if (!user || busyRideId) return;
+    setBusyRideId(ride.id);
     const { error } = await supabase
       .from("event_ride_passengers")
       .delete()
       .eq("ride_id", ride.id)
       .eq("user_id", user.id);
     if (error) toast({ title: "Could not leave", description: error.message, variant: "destructive" });
-    else {
-      toast({ title: "Left ride" });
-      load();
-    }
+    else toast({ title: "Left ride" });
+    await reloadRides();
+    setBusyRideId(null);
   };
 
   const cancelRide = async (rideId: string) => {
-    if (!confirm("Cancel this ride?")) return;
+    if (busyRideId || !confirm("Cancel this ride?")) return;
+    setBusyRideId(rideId);
     const { error } = await supabase.from("event_rides").update({ status: "cancelled" }).eq("id", rideId);
     if (error) toast({ title: "Could not cancel", description: error.message, variant: "destructive" });
-    else {
-      toast({ title: "Ride cancelled" });
-      load();
-    }
+    else toast({ title: "Ride cancelled" });
+    await reloadRides();
+    setBusyRideId(null);
+    // The card is gone, so put focus back on the page instead of losing it.
+    document.getElementById("main-content")?.focus();
   };
 
-  if (loading) {
-    return <LoadingState label="Loading rides" className="py-16" />;
+  const rides = ridesQuery.data;
+  if (!rides) {
+    return ridesQuery.isError ? (
+      <LoadError what="rides" onRetry={() => ridesQuery.refetch()} />
+    ) : (
+      <LoadingState label="Loading rides" className="py-16" />
+    );
   }
 
   return (
@@ -208,14 +164,14 @@ export default function MemberRides() {
       ) : (
         <ul className="space-y-3">
           {rides.map((ride) => {
-            const seatsTaken = countSeatsTaken(ride.passengers);
-            const seatsLeft = countSeatsLeft(ride.seats_total, ride.passengers);
-            const eventTitle = ride.event?.title ?? "this event";
+            const seatsTaken = countSeatsTaken(ride.event_ride_passengers);
+            const seatsLeft = countSeatsLeft(ride.seats_total, ride.event_ride_passengers);
+            const eventTitle = ride.events.title;
             const pickupTime = formatTime(ride.pickup_time);
-            const eventTime = formatTime(ride.event?.start_time);
+            const eventTime = formatTime(ride.events.start_time);
             const isDriver = user?.id === ride.driver_user_id;
-            const isPassenger = ride.passengers.some((p) => p.user_id === user?.id);
-            const mine = myRideIds.has(ride.id);
+            const isPassenger = ride.event_ride_passengers.some((p) => p.user_id === user?.id);
+            const mine = isDriver || isPassenger;
 
             return (
               <li key={ride.id}>
@@ -231,9 +187,7 @@ export default function MemberRides() {
                         {mine && <Badge variant="secondary" className="ml-1">Your ride</Badge>}
                       </h2>
                       <p className="text-sm text-muted-foreground mt-1">
-                        {ride.event?.event_date
-                          ? format(parseISO(ride.event.event_date), "EEEE, MMMM d")
-                          : ""}
+                        {format(parseISO(ride.events.event_date), "EEEE, MMMM d")}
                         {eventTime ? `, event starts ${eventTime}` : ""}
                       </p>
                     </div>
@@ -244,12 +198,12 @@ export default function MemberRides() {
 
                   <div className="text-sm text-muted-foreground space-y-1">
                     <p>Driver: {ride.driverName || "Member"}{isDriver ? " (you)" : ""}</p>
-                    {ride.pickup && (
+                    {ride.pickup_locations && (
                       <p className="flex items-center gap-1">
                         <MapPin aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
                         <span className="sr-only">Pickup spot: </span>
-                        {ride.pickup.name}
-                        {ride.pickup.address ? `, ${ride.pickup.address}` : ""}
+                        {ride.pickup_locations.name}
+                        {ride.pickup_locations.address ? `, ${ride.pickup_locations.address}` : ""}
                       </p>
                     )}
                     {pickupTime && (
@@ -270,7 +224,8 @@ export default function MemberRides() {
                         size="sm"
                         variant="outline"
                         className="min-h-11"
-                        aria-label={`Cancel your ride to ${eventTitle}`}
+                        aria-disabled={busyRideId === ride.id}
+                        aria-label={`Cancel ride to ${eventTitle}`}
                         onClick={() => cancelRide(ride.id)}
                       >
                         Cancel ride
@@ -280,7 +235,8 @@ export default function MemberRides() {
                         size="sm"
                         variant="outline"
                         className="min-h-11"
-                        aria-label={`Leave the ride to ${eventTitle}`}
+                        aria-disabled={busyRideId === ride.id}
+                        aria-label={`Leave ride to ${eventTitle}`}
                         onClick={() => leaveRide(ride)}
                       >
                         Leave ride
@@ -290,7 +246,8 @@ export default function MemberRides() {
                         size="sm"
                         className="min-h-11"
                         disabled={seatsLeft === 0}
-                        aria-label={seatsLeft === 0 ? `Ride to ${eventTitle} is full` : `Join the ride to ${eventTitle}`}
+                        aria-disabled={busyRideId === ride.id}
+                        aria-label={seatsLeft === 0 ? `Ride full: ${eventTitle}` : `Join ride to ${eventTitle}`}
                         onClick={() => joinRide(ride)}
                       >
                         {seatsLeft === 0 ? "Ride full" : "Join ride"}

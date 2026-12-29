@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Loader2, Plus, Pencil, Trash2, Users } from "lucide-react";
+import LoadingState from "@/components/app/LoadingState";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -100,9 +101,7 @@ export default function SportsManager() {
 
   if (loading) {
     return (
-      <div className="flex justify-center py-12">
-        <Loader2 className="h-6 w-6 animate-spin text-primary" />
-      </div>
+      <LoadingState className="py-12" />
     );
   }
 
@@ -111,7 +110,7 @@ export default function SportsManager() {
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <p className="text-sm text-muted-foreground">Sports members can enroll in.</p>
         <Button size="sm" onClick={openAdd}>
-          <Plus className="h-3.5 w-3.5 mr-1.5" /> Add sport
+          <Plus aria-hidden="true" className="h-3.5 w-3.5 mr-1.5" /> Add sport
         </Button>
       </div>
 
@@ -130,20 +129,20 @@ export default function SportsManager() {
                 </div>
                 {s.description && <p className="text-xs text-muted-foreground truncate">{s.description}</p>}
                 <p className="text-xs text-muted-foreground flex items-center gap-1 mt-0.5">
-                  <Users className="h-3 w-3" /> {s.enrollment_count || 0} enrolled
+                  <Users aria-hidden="true" className="h-3 w-3" /> {s.enrollment_count || 0} enrolled
                   {s.season ? ` · ${s.season}` : ""}
                 </p>
               </div>
-              <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => openEdit(s)}>
-                <Pencil className="h-3.5 w-3.5" />
+              <Button variant="ghost" size="icon" className="h-8 w-8" aria-label={`Edit ${s.name}`} onClick={() => openEdit(s)}>
+                <Pencil aria-hidden="true" className="h-3.5 w-3.5" />
               </Button>
               <Button
                 variant="ghost"
                 size="icon"
                 className="h-8 w-8 text-destructive"
-                onClick={() => handleDelete(s.id)}
+                aria-label={`Delete ${s.name}`} onClick={() => handleDelete(s.id)}
               >
-                <Trash2 className="h-3.5 w-3.5" />
+                <Trash2 aria-hidden="true" className="h-3.5 w-3.5" />
               </Button>
             </div>
           ))}
@@ -157,27 +156,27 @@ export default function SportsManager() {
           </DialogHeader>
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-1.5">
-              <Label>Name *</Label>
-              <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required />
+              <Label htmlFor="sports-name">Name *</Label>
+              <Input id="sports-name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required />
             </div>
             <div className="space-y-1.5">
-              <Label>Description</Label>
-              <Textarea
+              <Label htmlFor="sports-description">Description</Label>
+              <Textarea id="sports-description"
                 value={form.description}
                 onChange={(e) => setForm({ ...form, description: e.target.value })}
               />
             </div>
             <div className="space-y-1.5">
-              <Label>Season</Label>
-              <Input
+              <Label htmlFor="sports-season">Season</Label>
+              <Input id="sports-season"
                 value={form.season}
                 onChange={(e) => setForm({ ...form, season: e.target.value })}
                 placeholder="Fall 2026"
               />
             </div>
             <div className="flex items-center justify-between">
-              <Label>Active</Label>
-              <Switch checked={form.active} onCheckedChange={(v) => setForm({ ...form, active: v })} />
+              <Label htmlFor="sports-active">Active</Label>
+              <Switch id="sports-active" checked={form.active} onCheckedChange={(v) => setForm({ ...form, active: v })} />
             </div>
             <div className="flex justify-end gap-2">
               <Button type="button" variant="ghost" onClick={() => setDialogOpen(false)}>

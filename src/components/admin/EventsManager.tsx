@@ -4,6 +4,7 @@ import {
   Loader2, Plus, Pencil, Trash2, Calendar, Clock, MapPin, Repeat, CalendarPlus,
   X, CheckSquare, UserCheck, ChevronDown,
 } from "lucide-react";
+import LoadingState from "@/components/app/LoadingState";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -196,7 +197,7 @@ export default function EventsManager({ openCreate, onOpenCreateConsumed }: Prop
   };
 
   if (loading) {
-    return <div className="flex items-center justify-center py-12"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>;
+    return <LoadingState className="py-12" />;
   }
 
   return (
@@ -204,13 +205,13 @@ export default function EventsManager({ openCreate, onOpenCreateConsumed }: Prop
       <div className="flex items-center justify-between">
         <p className="text-sm text-muted-foreground">{events.length} total</p>
         <Button size="sm" onClick={() => { resetEventForm(); setEventDialogOpen(true); }}>
-          <Plus className="h-3.5 w-3.5 mr-1.5" /> Add Event
+          <Plus aria-hidden="true" className="h-3.5 w-3.5 mr-1.5" /> Add Event
         </Button>
       </div>
 
       {selectedEventIds.size > 0 && (
         <div className="flex items-center gap-3 bg-primary/5 border border-primary/20 rounded-lg px-4 py-2.5">
-          <CheckSquare className="h-4 w-4 text-primary shrink-0" />
+          <CheckSquare aria-hidden="true" className="h-4 w-4 text-primary shrink-0" />
           <span className="text-sm font-medium">
             {selectedEventIds.size} event{selectedEventIds.size > 1 ? "s" : ""} selected
           </span>
@@ -219,10 +220,10 @@ export default function EventsManager({ openCreate, onOpenCreateConsumed }: Prop
             setBulkEditData({ event_date: "", location: "", event_type: "" });
             setBulkEditDialogOpen(true);
           }}>
-            <Pencil className="h-3 w-3 mr-1" /> Edit
+            <Pencil aria-hidden="true" className="h-3 w-3 mr-1" /> Edit
           </Button>
           <Button size="sm" variant="destructive" className="h-7 text-xs" onClick={() => setBulkDeleteConfirmOpen(true)}>
-            <Trash2 className="h-3 w-3 mr-1" /> Delete
+            <Trash2 aria-hidden="true" className="h-3 w-3 mr-1" /> Delete
           </Button>
           <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={() => setSelectedEventIds(new Set())}>
             Clear
@@ -232,9 +233,9 @@ export default function EventsManager({ openCreate, onOpenCreateConsumed }: Prop
 
       {events.length === 0 ? (
         <div className="bg-background border border-dashed border-border rounded-lg p-12 text-center">
-          <Calendar className="h-8 w-8 text-muted-foreground mx-auto mb-3" />
+          <Calendar aria-hidden="true" className="h-8 w-8 text-muted-foreground mx-auto mb-3" />
           <p className="text-sm text-muted-foreground mb-4">No events yet.</p>
-          <Button size="sm" onClick={() => setEventDialogOpen(true)}><Plus className="h-3 w-3 mr-1" /> Add Event</Button>
+          <Button size="sm" onClick={() => setEventDialogOpen(true)}><Plus aria-hidden="true" className="h-3 w-3 mr-1" /> Add Event</Button>
         </div>
       ) : (
         <div className="bg-background border border-border rounded-lg overflow-hidden">
@@ -269,12 +270,12 @@ export default function EventsManager({ openCreate, onOpenCreateConsumed }: Prop
                   <div className="flex items-center gap-3 mt-0.5">
                     {event.start_time && (
                       <span className="text-xs text-muted-foreground flex items-center gap-1">
-                        <Clock className="h-3 w-3" />{event.start_time.slice(0, 5)}
+                        <Clock aria-hidden="true" className="h-3 w-3" />{event.start_time.slice(0, 5)}
                       </span>
                     )}
                     {event.location && (
                       <span className="text-xs text-muted-foreground flex items-center gap-1 truncate">
-                        <MapPin className="h-3 w-3 shrink-0" />{event.location}
+                        <MapPin aria-hidden="true" className="h-3 w-3 shrink-0" />{event.location}
                       </span>
                     )}
                   </div>
@@ -283,7 +284,7 @@ export default function EventsManager({ openCreate, onOpenCreateConsumed }: Prop
                   <Badge variant="secondary" className="text-xs shrink-0 hidden sm:flex">{event.event_type}</Badge>
                 )}
                 <div className="flex items-center gap-1 shrink-0">
-                  <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => {
+                  <Button size="icon" variant="ghost" className="h-7 w-7" aria-label={`Edit ${event.title}`} onClick={() => {
                     setEditingEvent(event);
                     setEventFormData({
                       title: event.title, description: event.description || "",
@@ -295,13 +296,13 @@ export default function EventsManager({ openCreate, onOpenCreateConsumed }: Prop
                     setAdvancedMode("none");
                     setEventDialogOpen(true);
                   }}>
-                    <Pencil className="h-3.5 w-3.5" />
+                    <Pencil aria-hidden="true" className="h-3.5 w-3.5" />
                   </Button>
-                  <Button size="icon" variant="ghost" className="h-7 w-7" title="RSVPs" onClick={() => setRsvpEvent(event)}>
+                  <Button size="icon" variant="ghost" className="h-7 w-7" title="RSVPs" aria-label={`RSVPs for ${event.title}`} onClick={() => setRsvpEvent(event)}>
                     <UserCheck className="h-3.5 w-3.5" />
                   </Button>
-                  <Button size="icon" variant="ghost" className="h-7 w-7 text-destructive hover:text-destructive" onClick={() => deleteEvent(event.id)}>
-                    <Trash2 className="h-3.5 w-3.5" />
+                  <Button size="icon" variant="ghost" className="h-7 w-7 text-destructive hover:text-destructive" aria-label={`Delete ${event.title}`} onClick={() => deleteEvent(event.id)}>
+                    <Trash2 aria-hidden="true" className="h-3.5 w-3.5" />
                   </Button>
                 </div>
               </div>
@@ -317,21 +318,21 @@ export default function EventsManager({ openCreate, onOpenCreateConsumed }: Prop
           </DialogHeader>
           <form onSubmit={handleEventSubmit} className="space-y-4 mt-2">
             <div>
-              <Label className="text-xs text-muted-foreground">Title *</Label>
-              <Input value={eventFormData.title} onChange={e => setEventFormData({ ...eventFormData, title: e.target.value })}
+              <Label htmlFor="events-title" className="text-xs text-muted-foreground">Title *</Label>
+              <Input id="events-title" value={eventFormData.title} onChange={e => setEventFormData({ ...eventFormData, title: e.target.value })}
                 placeholder="Event name" className="mt-1" required />
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <Label className="text-xs text-muted-foreground">Date *</Label>
-                <Input type="date" value={eventFormData.event_date}
+                <Label htmlFor="events-date" className="text-xs text-muted-foreground">Date *</Label>
+                <Input id="events-date" type="date" value={eventFormData.event_date}
                   onChange={e => setEventFormData({ ...eventFormData, event_date: e.target.value })}
                   className="mt-1" required />
               </div>
               <div>
-                <Label className="text-xs text-muted-foreground">Type</Label>
+                <Label htmlFor="events-type" className="text-xs text-muted-foreground">Type</Label>
                 <Select value={eventFormData.event_type} onValueChange={v => setEventFormData({ ...eventFormData, event_type: v })}>
-                  <SelectTrigger className="mt-1"><SelectValue placeholder="Select…" /></SelectTrigger>
+                  <SelectTrigger id="events-type" className="mt-1"><SelectValue placeholder="Select…" /></SelectTrigger>
                   <SelectContent>
                     {EVENT_TYPES.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}
                   </SelectContent>
@@ -340,29 +341,29 @@ export default function EventsManager({ openCreate, onOpenCreateConsumed }: Prop
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <Label className="text-xs text-muted-foreground">Start Time</Label>
-                <Input type="time" value={eventFormData.start_time}
+                <Label htmlFor="events-start-time" className="text-xs text-muted-foreground">Start Time</Label>
+                <Input id="events-start-time" type="time" value={eventFormData.start_time}
                   onChange={e => setEventFormData({ ...eventFormData, start_time: e.target.value })} className="mt-1" />
               </div>
               <div>
-                <Label className="text-xs text-muted-foreground">End Time</Label>
-                <Input type="time" value={eventFormData.end_time}
+                <Label htmlFor="events-end-time" className="text-xs text-muted-foreground">End Time</Label>
+                <Input id="events-end-time" type="time" value={eventFormData.end_time}
                   onChange={e => setEventFormData({ ...eventFormData, end_time: e.target.value })} className="mt-1" />
               </div>
             </div>
             <div>
-              <Label className="text-xs text-muted-foreground">Location</Label>
-              <Input value={eventFormData.location}
+              <Label htmlFor="events-location" className="text-xs text-muted-foreground">Location</Label>
+              <Input id="events-location" value={eventFormData.location}
                 onChange={e => setEventFormData({ ...eventFormData, location: e.target.value })}
                 placeholder="Where is this happening?" className="mt-1" />
             </div>
             <div>
-              <Label className="text-xs text-muted-foreground">Linked sport (optional)</Label>
+              <Label htmlFor="events-linked-sport" className="text-xs text-muted-foreground">Linked sport (optional)</Label>
               <Select
                 value={eventFormData.sport_id || "none"}
                 onValueChange={(v) => setEventFormData({ ...eventFormData, sport_id: v === "none" ? "" : v })}
               >
-                <SelectTrigger className="mt-1"><SelectValue placeholder="None" /></SelectTrigger>
+                <SelectTrigger id="events-linked-sport" className="mt-1"><SelectValue placeholder="None" /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="none">None</SelectItem>
                   {sportsOptions.map((s) => (
@@ -372,8 +373,8 @@ export default function EventsManager({ openCreate, onOpenCreateConsumed }: Prop
               </Select>
             </div>
             <div>
-              <Label className="text-xs text-muted-foreground">Description</Label>
-              <Textarea value={eventFormData.description}
+              <Label htmlFor="events-description" className="text-xs text-muted-foreground">Description</Label>
+              <Textarea id="events-description" value={eventFormData.description}
                 onChange={e => setEventFormData({ ...eventFormData, description: e.target.value })}
                 placeholder="Optional details…" rows={3} className="mt-1 resize-none" />
             </div>
@@ -383,20 +384,23 @@ export default function EventsManager({ openCreate, onOpenCreateConsumed }: Prop
                 <button
                   type="button"
                   className="flex w-full items-center justify-between text-sm font-medium text-muted-foreground hover:text-foreground"
+                  aria-expanded={advancedOpen}
                   onClick={() => setAdvancedOpen(v => !v)}
                 >
                   <span>Add more dates…</span>
-                  <ChevronDown className={`h-4 w-4 transition-transform ${advancedOpen ? "rotate-180" : ""}`} />
+                  <ChevronDown aria-hidden="true" className={`h-4 w-4 transition-transform ${advancedOpen ? "rotate-180" : ""}`} />
                 </button>
 
                 {advancedOpen && (
                   <div className="space-y-3">
                     <div className="flex gap-2">
                       <Button type="button" size="sm" variant={advancedMode === "recurring" ? "default" : "outline"}
+                        aria-pressed={advancedMode === "recurring"}
                         onClick={() => setAdvancedMode(advancedMode === "recurring" ? "none" : "recurring")}>
-                        <Repeat className="h-3.5 w-3.5 mr-1.5" /> Recurring
+                        <Repeat aria-hidden="true" className="h-3.5 w-3.5 mr-1.5" /> Recurring
                       </Button>
                       <Button type="button" size="sm" variant={advancedMode === "bulk" ? "default" : "outline"}
+                        aria-pressed={advancedMode === "bulk"}
                         onClick={() => {
                           const next = advancedMode === "bulk" ? "none" : "bulk";
                           setAdvancedMode(next);
@@ -413,9 +417,9 @@ export default function EventsManager({ openCreate, onOpenCreateConsumed }: Prop
                       <div className="space-y-3 pl-1">
                         <div className="grid grid-cols-2 gap-3">
                           <div>
-                            <Label className="text-xs text-muted-foreground">Frequency</Label>
+                            <Label htmlFor="events-frequency" className="text-xs text-muted-foreground">Frequency</Label>
                             <Select value={recurringFrequency} onValueChange={(v: "daily" | "weekly" | "monthly") => setRecurringFrequency(v)}>
-                              <SelectTrigger className="mt-1"><SelectValue /></SelectTrigger>
+                              <SelectTrigger id="events-frequency" className="mt-1"><SelectValue /></SelectTrigger>
                               <SelectContent>
                                 <SelectItem value="daily">Daily</SelectItem>
                                 <SelectItem value="weekly">Weekly</SelectItem>
@@ -424,9 +428,9 @@ export default function EventsManager({ openCreate, onOpenCreateConsumed }: Prop
                             </Select>
                           </div>
                           <div>
-                            <Label className="text-xs text-muted-foreground">End</Label>
+                            <Label htmlFor="events-end" className="text-xs text-muted-foreground">End</Label>
                             <Select value={recurringEndType} onValueChange={(v: "date" | "occurrences") => setRecurringEndType(v)}>
-                              <SelectTrigger className="mt-1"><SelectValue /></SelectTrigger>
+                              <SelectTrigger id="events-end" className="mt-1"><SelectValue /></SelectTrigger>
                               <SelectContent>
                                 <SelectItem value="occurrences">After # times</SelectItem>
                                 <SelectItem value="date">By date</SelectItem>
@@ -436,14 +440,14 @@ export default function EventsManager({ openCreate, onOpenCreateConsumed }: Prop
                         </div>
                         {recurringEndType === "occurrences" ? (
                           <div>
-                            <Label className="text-xs text-muted-foreground">Occurrences</Label>
-                            <Input type="number" min="1" max="365" value={recurringOccurrences}
+                            <Label htmlFor="events-occurrences" className="text-xs text-muted-foreground">Occurrences</Label>
+                            <Input id="events-occurrences" type="number" min="1" max="365" value={recurringOccurrences}
                               onChange={e => setRecurringOccurrences(parseInt(e.target.value) || 1)} className="mt-1 w-24" />
                           </div>
                         ) : (
                           <div>
-                            <Label className="text-xs text-muted-foreground">End Date</Label>
-                            <Input type="date" value={recurringEndDate} min={eventFormData.event_date}
+                            <Label htmlFor="events-end-date" className="text-xs text-muted-foreground">End Date</Label>
+                            <Input id="events-end-date" type="date" value={recurringEndDate} min={eventFormData.event_date}
                               onChange={e => setRecurringEndDate(e.target.value)} className="mt-1" />
                           </div>
                         )}
@@ -453,14 +457,14 @@ export default function EventsManager({ openCreate, onOpenCreateConsumed }: Prop
                     {advancedMode === "bulk" && (
                       <div className="space-y-2 pl-1">
                         <div className="flex gap-2">
-                          <Input type="date" value={newBulkDate} onChange={e => setNewBulkDate(e.target.value)} className="flex-1" />
-                          <Button type="button" size="sm" onClick={() => {
+                          <Input type="date" aria-label="Date to add" value={newBulkDate} onChange={e => setNewBulkDate(e.target.value)} className="flex-1" />
+                          <Button type="button" size="sm" className="" aria-label="Add this date" onClick={() => {
                             if (newBulkDate && !bulkDates.includes(newBulkDate)) {
                               setBulkDates([...bulkDates, newBulkDate].sort());
                               setNewBulkDate("");
                             }
                           }}>
-                            <Plus className="h-3.5 w-3.5" />
+                            <Plus aria-hidden="true" className="h-3.5 w-3.5" />
                           </Button>
                         </div>
                         {bulkDates.length > 0 && (
@@ -468,8 +472,8 @@ export default function EventsManager({ openCreate, onOpenCreateConsumed }: Prop
                             {bulkDates.map(d => (
                               <span key={d} className="flex items-center gap-1 bg-muted text-xs px-2 py-0.5 rounded-full">
                                 {format(parseISO(d), "MMM d")}
-                                <button type="button" onClick={() => setBulkDates(bulkDates.filter(x => x !== d))}>
-                                  <X className="h-2.5 w-2.5 hover:text-destructive" />
+                                <button type="button" className="" aria-label={`Remove ${format(parseISO(d), "MMMM d")}`} onClick={() => setBulkDates(bulkDates.filter(x => x !== d))}>
+                                  <X aria-hidden="true" className="h-2.5 w-2.5 hover:text-destructive" />
                                 </button>
                               </span>
                             ))}
@@ -501,7 +505,7 @@ export default function EventsManager({ openCreate, onOpenCreateConsumed }: Prop
           <AlertDialogFooter>
             <AlertDialogCancel disabled={bulkDeleting}>Cancel</AlertDialogCancel>
             <AlertDialogAction onClick={handleBulkDelete} disabled={bulkDeleting} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
-              {bulkDeleting ? <><Loader2 className="h-3.5 w-3.5 animate-spin mr-1" /> Deleting…</> : `Delete ${selectedEventIds.size} event${selectedEventIds.size > 1 ? "s" : ""}`}
+              {bulkDeleting ? <><Loader2 aria-hidden="true" className="h-3.5 w-3.5 animate-spin mr-1" /> Deleting…</> : `Delete ${selectedEventIds.size} event${selectedEventIds.size > 1 ? "s" : ""}`}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -515,20 +519,20 @@ export default function EventsManager({ openCreate, onOpenCreateConsumed }: Prop
           <p className="text-xs text-muted-foreground">Only filled fields will be updated. Leave blank to keep existing values.</p>
           <div className="space-y-4 mt-2">
             <div>
-              <Label className="text-xs text-muted-foreground">Date</Label>
-              <Input type="date" value={bulkEditData.event_date}
+              <Label htmlFor="events-date-2" className="text-xs text-muted-foreground">Date</Label>
+              <Input id="events-date-2" type="date" value={bulkEditData.event_date}
                 onChange={e => setBulkEditData({ ...bulkEditData, event_date: e.target.value })} className="mt-1" />
             </div>
             <div>
-              <Label className="text-xs text-muted-foreground">Location</Label>
-              <Input value={bulkEditData.location}
+              <Label htmlFor="events-location-2" className="text-xs text-muted-foreground">Location</Label>
+              <Input id="events-location-2" value={bulkEditData.location}
                 onChange={e => setBulkEditData({ ...bulkEditData, location: e.target.value })}
                 placeholder="New location for all selected" className="mt-1" />
             </div>
             <div>
-              <Label className="text-xs text-muted-foreground">Type</Label>
+              <Label htmlFor="events-type-2" className="text-xs text-muted-foreground">Type</Label>
               <Select value={bulkEditData.event_type} onValueChange={v => setBulkEditData({ ...bulkEditData, event_type: v })}>
-                <SelectTrigger className="mt-1"><SelectValue placeholder="Select…" /></SelectTrigger>
+                <SelectTrigger id="events-type-2" className="mt-1"><SelectValue placeholder="Select…" /></SelectTrigger>
                 <SelectContent>
                   {EVENT_TYPES.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}
                 </SelectContent>
@@ -537,7 +541,7 @@ export default function EventsManager({ openCreate, onOpenCreateConsumed }: Prop
             <div className="flex justify-end gap-2 pt-2">
               <Button variant="outline" size="sm" onClick={() => setBulkEditDialogOpen(false)}>Cancel</Button>
               <Button size="sm" onClick={handleBulkEdit} disabled={bulkEditing || (!bulkEditData.event_date && !bulkEditData.location && !bulkEditData.event_type)}>
-                {bulkEditing ? <><Loader2 className="h-3.5 w-3.5 animate-spin mr-1" /> Updating…</> : "Apply Changes"}
+                {bulkEditing ? <><Loader2 aria-hidden="true" className="h-3.5 w-3.5 animate-spin mr-1" /> Updating…</> : "Apply Changes"}
               </Button>
             </div>
           </div>

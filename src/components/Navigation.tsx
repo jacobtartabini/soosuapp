@@ -1,6 +1,6 @@
 import { Link, useLocation } from "react-router-dom";
 import { Menu, X, ChevronDown, HandHeart } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -13,6 +13,7 @@ import logo from "@/assets/logo.png";
 const Navigation = () => {
   const [isOpen, setIsOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
   const location = useLocation();
   const overlayRoutes = ["/", "/polar-plunge"];
   const isOverlayRoute = overlayRoutes.includes(location.pathname);
@@ -28,6 +29,17 @@ const Navigation = () => {
   useEffect(() => {
     setIsOpen(false);
   }, [location.pathname]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setIsOpen(false);
+      menuButtonRef.current?.focus();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [isOpen]);
 
   const navigationStructure = [
     { to: "/", label: "Home" },
@@ -74,7 +86,6 @@ const Navigation = () => {
           ? "bg-transparent border-transparent"
           : "bg-background/95 backdrop-blur-sm border-b border-border"
       }`}
-      role="navigation"
       aria-label="Main navigation"
     >
       <div className="container mx-auto px-4">
@@ -99,6 +110,7 @@ const Navigation = () => {
                   <Link
                     key={item.to}
                     to={item.to}
+                    aria-current={isActive(item.to) ? "page" : undefined}
                     className={`px-3 py-2 rounded-md text-sm font-montserrat font-medium transition-colors ${
                       isActive(item.to) ? linkActive : linkIdle
                     }`}
@@ -116,13 +128,14 @@ const Navigation = () => {
                     }`}
                   >
                     {item.label}
-                    <ChevronDown className="h-3 w-3" />
+                    <ChevronDown aria-hidden="true" className="h-3 w-3" />
                   </DropdownMenuTrigger>
                   <DropdownMenuContent className="bg-background border-border z-50">
                     {item.items?.map((subItem) => (
                       <DropdownMenuItem key={subItem.to} asChild>
                         <Link
                           to={subItem.to}
+                          aria-current={isActive(subItem.to) ? "page" : undefined}
                           className={`font-montserrat cursor-pointer ${
                             isActive(subItem.to) ? "text-primary" : ""
                           }`}
@@ -150,25 +163,27 @@ const Navigation = () => {
               href="https://www.paypal.com/donate/?hosted_button_id=NZFPWWP9MJ3WG"
               className="ml-2 inline-flex items-center justify-center rounded-md text-sm font-montserrat font-semibold bg-primary text-primary-foreground hover:bg-primary/90 h-10 px-4 py-2 transition-colors"
             >
-              <HandHeart className="mr-2 h-4 w-4" />
+              <HandHeart aria-hidden="true" className="mr-2 h-4 w-4" />
               Donate
             </a>
           </div>
 
           <Button
+            ref={menuButtonRef}
             variant="ghost"
             size="icon"
             className={`lg:hidden ${overlay ? "text-white hover:bg-white/10 hover:text-white" : ""}`}
             onClick={() => setIsOpen(!isOpen)}
-            aria-label="Toggle menu"
+            aria-label={isOpen ? "Close menu" : "Open menu"}
+            aria-controls="site-menu"
             aria-expanded={isOpen}
           >
-            {isOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
+            {isOpen ? <X aria-hidden="true" className="h-6 w-6" /> : <Menu aria-hidden="true" className="h-6 w-6" />}
           </Button>
         </div>
 
         {isOpen && (
-          <div className="lg:hidden pb-4 space-y-1">
+          <div id="site-menu" className="lg:hidden pb-4 space-y-1 max-h-[calc(100vh-4rem)] overflow-y-auto">
             {navigationStructure.map((item, index) => {
               if ("to" in item) {
                 return (
@@ -176,7 +191,8 @@ const Navigation = () => {
                     key={item.to}
                     to={item.to}
                     onClick={() => setIsOpen(false)}
-                    className={`block px-3 py-2 rounded-md text-base font-montserrat font-medium ${
+                    aria-current={isActive(item.to) ? "page" : undefined}
+                    className={`block px-3 py-2 a11y-targets:py-2.5 rounded-md text-base font-montserrat font-medium ${
                       isActive(item.to)
                         ? "text-primary bg-accent"
                         : "text-foreground hover:text-primary hover:bg-accent"
@@ -197,7 +213,8 @@ const Navigation = () => {
                       key={subItem.to}
                       to={subItem.to}
                       onClick={() => setIsOpen(false)}
-                      className={`block pl-6 pr-3 py-2 rounded-md text-base font-montserrat font-medium ${
+                      aria-current={isActive(subItem.to) ? "page" : undefined}
+                      className={`block pl-6 pr-3 py-2 a11y-targets:py-2.5 rounded-md text-base font-montserrat font-medium ${
                         isActive(subItem.to)
                           ? "text-primary bg-accent"
                           : "text-foreground hover:text-primary hover:bg-accent"
@@ -213,15 +230,15 @@ const Navigation = () => {
             <Link
               to="/app"
               onClick={() => setIsOpen(false)}
-              className="mt-2 inline-flex items-center justify-center rounded-md text-base font-montserrat font-semibold border border-border hover:bg-accent h-10 px-4 py-2 w-full transition-colors"
+              className="mt-2 inline-flex items-center justify-center rounded-md text-base font-montserrat font-semibold border border-border hover:bg-accent h-10 a11y-targets:h-11 px-4 py-2 w-full transition-colors"
             >
               My Club
             </Link>
             <a
               href="https://www.paypal.com/donate/?hosted_button_id=NZFPWWP9MJ3WG"
-              className="mt-2 inline-flex items-center justify-center rounded-md text-base font-montserrat font-semibold bg-primary text-primary-foreground hover:bg-primary/90 h-10 px-4 py-2 w-full transition-colors"
+              className="mt-2 inline-flex items-center justify-center rounded-md text-base font-montserrat font-semibold bg-primary text-primary-foreground hover:bg-primary/90 h-10 a11y-targets:h-11 px-4 py-2 w-full transition-colors"
             >
-              <HandHeart className="mr-2 h-4 w-4" />
+              <HandHeart aria-hidden="true" className="mr-2 h-4 w-4" />
               Donate
             </a>
           </div>

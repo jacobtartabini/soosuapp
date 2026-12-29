@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Loader2, Shield, Users } from "lucide-react";
+import LoadingState from "@/components/app/LoadingState";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -80,7 +81,7 @@ export default function UsersAccessManager({ currentUserId }: Props) {
   }, [users, search]);
 
   if (loading) {
-    return <div className="flex items-center justify-center py-12"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>;
+    return <LoadingState className="py-12" />;
   }
 
   return (
@@ -90,6 +91,8 @@ export default function UsersAccessManager({ currentUserId }: Props) {
       </p>
 
       <Input
+        type="search"
+        aria-label="Search accounts by name or email"
         placeholder="Search by name or email…"
         value={search}
         onChange={e => setSearch(e.target.value)}
@@ -108,7 +111,7 @@ export default function UsersAccessManager({ currentUserId }: Props) {
             return (
               <div key={u.id} className="px-4 py-3 flex items-center gap-3">
                 <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
-                  {isAdmin ? <Shield className="h-3.5 w-3.5 text-primary" /> : <Users className="h-3.5 w-3.5 text-muted-foreground" />}
+                  {isAdmin ? <Shield className="h-3.5 w-3.5 text-primary" /> : <Users aria-hidden="true" className="h-3.5 w-3.5 text-muted-foreground" />}
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-medium truncate">{u.name || u.email.split("@")[0]}</p>
@@ -125,18 +128,22 @@ export default function UsersAccessManager({ currentUserId }: Props) {
                     variant="outline"
                     className="shrink-0 h-8"
                     disabled={isSelf || busyId === u.id}
+                    aria-busy={busyId === u.id || undefined}
+                    aria-label={`Revoke admin access from ${u.name || u.email}`}
                     onClick={() => revokeAdminRole(u.id)}
                   >
-                    {busyId === u.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : "Revoke"}
+                    {busyId === u.id ? <Loader2 aria-hidden="true" className="h-3.5 w-3.5 animate-spin" /> : "Revoke"}
                   </Button>
                 ) : (
                   <Button
                     size="sm"
                     className="shrink-0 h-8"
                     disabled={busyId === u.id}
+                    aria-busy={busyId === u.id || undefined}
+                    aria-label={`Make ${u.name || u.email} an admin`}
                     onClick={() => grantAdminRole(u.id)}
                   >
-                    {busyId === u.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : "Make admin"}
+                    {busyId === u.id ? <Loader2 aria-hidden="true" className="h-3.5 w-3.5 animate-spin" /> : "Make admin"}
                   </Button>
                 )}
               </div>

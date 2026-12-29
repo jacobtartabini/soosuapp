@@ -112,12 +112,13 @@ export const StoryPhoto = ({
         <img
           src={src}
           alt={alt}
+          loading="lazy"
           className="absolute inset-0 h-full w-full object-cover"
           style={{ objectPosition: position }}
         />
       </div>
       {credit && (
-        <figcaption className="px-5 sm:px-8 md:px-12 py-3 font-montserrat text-[11px] tracking-wide text-muted-foreground/70">
+        <figcaption className="px-5 sm:px-8 md:px-12 py-3 font-montserrat text-[11px] text-muted-foreground/70 a11y-contrast:text-muted-foreground tracking-wide">
           {credit}
         </figcaption>
       )}

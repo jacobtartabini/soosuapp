@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
+import LoadingState from "@/components/app/LoadingState";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
 import { Loader2, Save, RotateCcw } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
@@ -65,7 +66,7 @@ export default function ContentEditor() {
 
   const pageDefs = useMemo(() => CONTENT_DEFS.filter(d => d.page === activePage), [activePage]);
 
-  if (loading) return <div className="flex items-center justify-center py-12"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>;
+  if (loading) return <LoadingState className="py-12" />;
 
   return (
     <div className="space-y-4 max-w-4xl">
@@ -81,6 +82,8 @@ export default function ContentEditor() {
         {CONTENT_PAGES.map(p => (
           <button
             key={p}
+            type="button"
+            aria-pressed={activePage === p}
             onClick={() => setActivePage(p)}
             className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${
               activePage === p ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-accent"
@@ -98,16 +101,17 @@ export default function ContentEditor() {
           return (
             <Card key={def.key} className={isDirty ? "border-primary/40" : ""}>
               <CardHeader className="pb-2">
-                <CardTitle className="text-sm flex items-center justify-between gap-2">
+                <h2 className="font-semibold tracking-tight text-sm flex items-center justify-between gap-2">
                   <span>{def.label}</span>
                   {showFieldIds && (
                     <code className="text-[10px] text-muted-foreground font-normal">{def.key}</code>
                   )}
-                </CardTitle>
+                </h2>
               </CardHeader>
               <CardContent className="space-y-2">
                 {isLong ? (
                   <Textarea
+                    aria-label={def.label}
                     value={values[def.key] ?? ""}
                     onChange={e => handleChange(def.key, e.target.value)}
                     rows={Math.min(8, Math.max(3, (values[def.key] || "").split("\n").length + 1))}
@@ -115,16 +119,17 @@ export default function ContentEditor() {
                   />
                 ) : (
                   <Input
+                    aria-label={def.label}
                     value={values[def.key] ?? ""}
                     onChange={e => handleChange(def.key, e.target.value)}
                   />
                 )}
                 <div className="flex items-center gap-2 justify-end">
                   <Button type="button" size="sm" variant="ghost" className="h-7 text-xs" onClick={() => handleReset(def)}>
-                    <RotateCcw className="h-3 w-3 mr-1" /> Reset to default
+                    <RotateCcw aria-hidden="true" className="h-3 w-3 mr-1" /> Reset to default
                   </Button>
                   <Button type="button" size="sm" className="h-7 text-xs" disabled={!isDirty || saving === def.key} onClick={() => handleSave(def)}>
-                    {saving === def.key ? <Loader2 className="h-3 w-3 animate-spin mr-1" /> : <Save className="h-3 w-3 mr-1" />}
+                    {saving === def.key ? <Loader2 aria-hidden="true" className="h-3 w-3 animate-spin mr-1" /> : <Save aria-hidden="true" className="h-3 w-3 mr-1" />}
                     Save
                   </Button>
                 </div>

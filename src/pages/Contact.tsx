@@ -61,6 +61,7 @@ const Contact = () => {
                 <Input
                   id="name"
                   name="name"
+                  autoComplete="name"
                   required
                   className="font-montserrat rounded-sm mt-1.5"
                   placeholder="Your full name"
@@ -73,6 +74,7 @@ const Contact = () => {
                 <Input
                   id="email"
                   name="email"
+                  autoComplete="email"
                   type="email"
                   required
                   className="font-montserrat rounded-sm mt-1.5"

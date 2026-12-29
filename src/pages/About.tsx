@@ -80,7 +80,7 @@ const About = () => {
       </section>
 
       <StoryPhoto
-        src="/ceremony-so.jpg"
+        src="/ceremony-so.webp"
         alt="Team Ohio athletes at a Special Olympics USA Games ceremony"
         position="center 35%"
         credit="Special Olympics Ohio / USA Games"
@@ -116,7 +116,7 @@ const About = () => {
       </section>
 
       <StoryPhoto
-        src="/community-so.jpg"
+        src="/community-so.webp"
         alt="Special Olympics Ohio athletes marching at Summer Games"
         credit="Special Olympics Ohio"
       />
@@ -143,7 +143,7 @@ const About = () => {
       <section className="px-5 sm:px-8 md:px-12 py-20 sm:py-24 bg-foreground text-primary-foreground">
         <div className="mx-auto max-w-2xl">
           <Reveal>
-            <h2 className="font-display text-3xl sm:text-4xl font-medium tracking-[-0.02em] mb-8 text-primary">
+            <h2 className="font-display text-3xl sm:text-4xl font-medium tracking-[-0.02em] mb-8 text-primary a11y-contrast:text-red-400">
               {nationalTitle}
             </h2>
             <p className="font-montserrat text-lg leading-[1.7] text-primary-foreground/80 whitespace-pre-line">

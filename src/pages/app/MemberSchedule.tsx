@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { format, parseISO } from "date-fns";
 import { Calendar, Clock, MapPin } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -7,8 +8,9 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
-import type { Tables } from "@/integrations/supabase/types";
 import LoadingState from "@/components/app/LoadingState";
+import LoadError from "@/components/app/LoadError";
+import { enrollmentsQuery, memberKeys, rsvpsQuery, upcomingEventsQuery } from "@/lib/memberQueries";
 import {
   RSVP_OPTIONS,
   filterSchedule,
@@ -19,55 +21,31 @@ import {
   type ScheduleFilter,
 } from "@/lib/member";
 
-type EventRow = Tables<"events"> & { sports?: { name: string } | null };
-
 export default function MemberSchedule() {
   const { user } = useMember();
   const { toast } = useToast();
-  const [events, setEvents] = useState<EventRow[]>([]);
-  const [rsvps, setRsvps] = useState<Record<string, RsvpStatus>>({});
-  const [enrolledSportIds, setEnrolledSportIds] = useState<string[]>([]);
+  const queryClient = useQueryClient();
+  const userId = user!.id;
+  const eventsQuery = useQuery(upcomingEventsQuery());
+  const rsvpQuery = useQuery(rsvpsQuery(userId));
+  const enrollments = useQuery(enrollmentsQuery(userId));
   const [filter, setFilter] = useState<ScheduleFilter>("all");
-  const [loading, setLoading] = useState(true);
   const [savingId, setSavingId] = useState<string | null>(null);
 
-  const load = async () => {
-    if (!user) return;
-    setLoading(true);
-    const today = format(new Date(), "yyyy-MM-dd");
-
-    const [{ data: evs }, { data: myRsvps }, { data: enrollments }] = await Promise.all([
-      supabase
-        .from("events")
-        .select("*, sports(name)")
-        .gte("event_date", today)
-        .order("event_date")
-        .order("start_time"),
-      supabase.from("event_rsvps").select("event_id, status").eq("user_id", user.id),
-      supabase.from("sport_enrollments").select("sport_id").eq("user_id", user.id),
-    ]);
-
-    setEvents((evs as EventRow[]) || []);
-    setRsvps(
-      Object.fromEntries(
-        ((myRsvps || []) as { event_id: string; status: string }[]).map((r) => [r.event_id, r.status as RsvpStatus])
-      )
-    );
-    setEnrolledSportIds((enrollments || []).map((e) => e.sport_id));
-    setLoading(false);
-  };
-
-  useEffect(() => {
-    load();
-  }, [user]);
-
+  const rsvps = rsvpQuery.data;
   const filtered = useMemo(
-    () => filterSchedule(events, filter, rsvps, enrolledSportIds),
-    [events, filter, rsvps, enrolledSportIds],
+    () =>
+      filterSchedule(
+        eventsQuery.data ?? [],
+        filter,
+        rsvps ?? {},
+        (enrollments.data ?? []).map((e) => e.sportId),
+      ),
+    [eventsQuery.data, filter, rsvps, enrollments.data],
   );
 
   const setRsvp = async (eventId: string, status: RsvpStatus) => {
-    if (!user) return;
+    if (!user || savingId) return;
     setSavingId(eventId);
     const { error } = await supabase.from("event_rsvps").upsert(
       { event_id: eventId, user_id: user.id, status },
@@ -78,12 +56,18 @@ export default function MemberSchedule() {
       toast({ title: "Could not save RSVP", description: error.message, variant: "destructive" });
       return;
     }
-    setRsvps((prev) => ({ ...prev, [eventId]: status }));
+    queryClient.setQueryData(rsvpsQuery(userId).queryKey, (prev) => ({ ...prev, [eventId]: status }));
+    void queryClient.invalidateQueries({ queryKey: memberKeys.rsvps(userId) });
     toast({ title: `RSVP saved: ${rsvpLabel(status)}` });
   };
 
-  if (loading) {
-    return <LoadingState label="Loading schedule" className="py-16" />;
+  if (!eventsQuery.data || !rsvps || !enrollments.data) {
+    const all = [eventsQuery, rsvpQuery, enrollments];
+    return all.some((q) => q.isError) ? (
+      <LoadError what="the schedule" onRetry={() => all.forEach((q) => q.refetch())} />
+    ) : (
+      <LoadingState label="Loading schedule" className="py-16" />
+    );
   }
 
   return (
@@ -159,7 +143,7 @@ export default function MemberSchedule() {
                         className="min-h-11 min-w-[5.5rem]"
                         variant={status === o.value ? "default" : "outline"}
                         aria-pressed={status === o.value}
-                        disabled={savingId === e.id}
+                        aria-disabled={savingId === e.id}
                         onClick={() => setRsvp(e.id, o.value)}
                       >
                         {o.label}

@@ -73,7 +73,7 @@ const CalendarSubscriptionDialog = ({ open, onOpenChange }: CalendarSubscription
       <DialogContent className="max-w-lg">
         <DialogHeader>
           <DialogTitle className="font-oswald text-2xl flex items-center gap-2">
-            <Calendar className="h-6 w-6" />
+            <Calendar aria-hidden="true" className="h-6 w-6" />
             Subscribe to Calendar
           </DialogTitle>
           <DialogDescription className="font-montserrat">
@@ -94,16 +94,16 @@ const CalendarSubscriptionDialog = ({ open, onOpenChange }: CalendarSubscription
                 <strong>Step 1:</strong> Copy the calendar URL below
               </p>
               <div className="flex gap-2">
-                <Input value={CALENDAR_FEED_URL} readOnly className="text-xs font-mono" />
-                <Button variant="outline" size="icon" onClick={copyToClipboard}>
-                  {copied ? <Check className="h-4 w-4 text-green-500" /> : <Copy className="h-4 w-4" />}
+                <Input aria-label="Calendar link" value={CALENDAR_FEED_URL} readOnly className="text-xs font-mono" />
+                <Button variant="outline" size="icon" className="shrink-0" aria-label={copied ? "Calendar link copied" : "Copy calendar link"} onClick={copyToClipboard}>
+                  {copied ? <Check aria-hidden="true" className="h-4 w-4 text-green-500 a11y-contrast:text-green-700" /> : <Copy aria-hidden="true" className="h-4 w-4" />}
                 </Button>
               </div>
               <p className="text-sm text-muted-foreground font-montserrat">
                 <strong>Step 2:</strong> Click below to open Google Calendar settings
               </p>
               <Button onClick={handleGoogleCalendar} className="w-full font-montserrat gap-2">
-                <ExternalLink className="h-4 w-4" />
+                <ExternalLink aria-hidden="true" className="h-4 w-4" />
                 Open Google Calendar
               </Button>
               <p className="text-sm text-muted-foreground font-montserrat">
@@ -111,7 +111,7 @@ const CalendarSubscriptionDialog = ({ open, onOpenChange }: CalendarSubscription
               </p>
             </div>
             <div className="flex items-start gap-2 p-3 bg-muted/50 rounded-md">
-              <AlertCircle className="h-4 w-4 mt-0.5 text-muted-foreground flex-shrink-0" />
+              <AlertCircle aria-hidden="true" className="h-4 w-4 mt-0.5 text-muted-foreground flex-shrink-0" />
               <p className="text-xs text-muted-foreground font-montserrat">
                 Google Calendar refreshes subscriptions every 12-24 hours. New events may take time to appear.
               </p>
@@ -124,7 +124,7 @@ const CalendarSubscriptionDialog = ({ open, onOpenChange }: CalendarSubscription
                 Click below to automatically open Apple Calendar with the subscription:
               </p>
               <Button onClick={handleAppleCalendar} className="w-full font-montserrat gap-2">
-                <Calendar className="h-4 w-4" />
+                <Calendar aria-hidden="true" className="h-4 w-4" />
                 Subscribe in Apple Calendar
               </Button>
               <div className="relative">
@@ -139,9 +139,9 @@ const CalendarSubscriptionDialog = ({ open, onOpenChange }: CalendarSubscription
                 <strong>Manual steps:</strong> Open Calendar app → File → New Calendar Subscription → Paste URL:
               </p>
               <div className="flex gap-2">
-                <Input value={CALENDAR_FEED_URL} readOnly className="text-xs font-mono" />
-                <Button variant="outline" size="icon" onClick={copyToClipboard}>
-                  {copied ? <Check className="h-4 w-4 text-green-500" /> : <Copy className="h-4 w-4" />}
+                <Input aria-label="Calendar link" value={CALENDAR_FEED_URL} readOnly className="text-xs font-mono" />
+                <Button variant="outline" size="icon" className="shrink-0" aria-label={copied ? "Calendar link copied" : "Copy calendar link"} onClick={copyToClipboard}>
+                  {copied ? <Check aria-hidden="true" className="h-4 w-4 text-green-500 a11y-contrast:text-green-700" /> : <Copy aria-hidden="true" className="h-4 w-4" />}
                 </Button>
               </div>
             </div>
@@ -154,11 +154,11 @@ const CalendarSubscriptionDialog = ({ open, onOpenChange }: CalendarSubscription
               </p>
               <div className="grid grid-cols-2 gap-2">
                 <Button onClick={handleOutlookPersonal} variant="outline" className="font-montserrat gap-2">
-                  <Calendar className="h-4 w-4" />
+                  <Calendar aria-hidden="true" className="h-4 w-4" />
                   Personal (Live/Hotmail)
                 </Button>
                 <Button onClick={handleOutlookWork} variant="outline" className="font-montserrat gap-2">
-                  <Calendar className="h-4 w-4" />
+                  <Calendar aria-hidden="true" className="h-4 w-4" />
                   Work (Microsoft 365)
                 </Button>
               </div>
@@ -174,9 +174,9 @@ const CalendarSubscriptionDialog = ({ open, onOpenChange }: CalendarSubscription
                 <strong>Desktop Outlook:</strong> Add Calendar → Subscribe from web → Paste URL:
               </p>
               <div className="flex gap-2">
-                <Input value={CALENDAR_FEED_URL} readOnly className="text-xs font-mono" />
-                <Button variant="outline" size="icon" onClick={copyToClipboard}>
-                  {copied ? <Check className="h-4 w-4 text-green-500" /> : <Copy className="h-4 w-4" />}
+                <Input aria-label="Calendar link" value={CALENDAR_FEED_URL} readOnly className="text-xs font-mono" />
+                <Button variant="outline" size="icon" className="shrink-0" aria-label={copied ? "Calendar link copied" : "Copy calendar link"} onClick={copyToClipboard}>
+                  {copied ? <Check aria-hidden="true" className="h-4 w-4 text-green-500 a11y-contrast:text-green-700" /> : <Copy aria-hidden="true" className="h-4 w-4" />}
                 </Button>
               </div>
             </div>
@@ -185,7 +185,7 @@ const CalendarSubscriptionDialog = ({ open, onOpenChange }: CalendarSubscription
 
         <div className="pt-4 border-t">
           <Button variant="outline" onClick={handleDownload} className="w-full font-montserrat gap-2">
-            <Download className="h-4 w-4" />
+            <Download aria-hidden="true" className="h-4 w-4" />
             Download Calendar File (.ics)
           </Button>
           <p className="text-xs text-muted-foreground mt-2 text-center font-montserrat">

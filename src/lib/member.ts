@@ -64,6 +64,14 @@ export function seatsLeft(seatsTotal: number, passengers: PassengerLike[]): numb
   return Math.max(0, seatsTotal - seatsTaken(passengers));
 }
 
+/**
+ * True when the database refused a seat because the ride filled up first
+ * (see enforce_ride_capacity in the scale migration).
+ */
+export function isRideFullError(error: { message?: string } | null | undefined): boolean {
+  return !!error?.message?.includes("ride_full");
+}
+
 /** Clamp the seat count typed into a form to 1–12, defaulting to 4. */
 export function parseSeats(value: string, fallback = 4): number {
   const n = parseInt(value, 10);

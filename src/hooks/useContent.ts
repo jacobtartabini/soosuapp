@@ -16,9 +16,14 @@ async function loadContent(): Promise<ContentMap> {
   if (cache) return cache;
   if (inflight) return inflight;
   inflight = (async () => {
-    const { data } = await supabase.from("content_blocks").select("key,value");
+    const { data, error } = await supabase.from("content_blocks").select("key,value");
+    if (error) {
+      // Keep the built-in copy for now and let the next page try again.
+      inflight = null;
+      return {};
+    }
     const map: ContentMap = {};
-    (data || []).forEach((r: any) => { map[r.key] = r.value ?? ""; });
+    (data || []).forEach((r) => { map[r.key] = r.value ?? ""; });
     cache = map;
     listeners.forEach(l => l(map));
     return map;

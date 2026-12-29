@@ -3,8 +3,9 @@ import { useNavigate } from "react-router-dom";
 import { User } from "@supabase/supabase-js";
 import {
   Briefcase, Calendar, CheckSquare, DollarSign, FileText, LayoutDashboard,
-  Loader2, LogOut, Megaphone, Menu, Receipt, Settings2, Shield, Star, UserCheck, Users, X,
+  LogOut, Megaphone, Menu, Receipt, Settings2, Shield, Star, UserCheck, Users, X,
 } from "lucide-react";
+import LoadingState from "@/components/app/LoadingState";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -46,23 +47,19 @@ export default function Admin() {
   const [createIntent, setCreateIntent] = useState<"events" | "leadership" | "sponsors" | null>(null);
 
   useEffect(() => {
-    checkAuth();
+    let checkedUserId: string | null = null;
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_, session) => {
       if (!session) navigate("/auth");
-      else {
+      // Supabase repeats this event on every token refresh and tab focus; only
+      // look up permissions when the person changes.
+      else if (session.user.id !== checkedUserId) {
+        checkedUserId = session.user.id;
         setUser(session.user);
         checkAdminRole(session.user.id);
       }
     });
     return () => subscription.unsubscribe();
   }, [navigate]);
-
-  const checkAuth = async () => {
-    const { data: { session } } = await supabase.auth.getSession();
-    if (!session) { navigate("/auth"); return; }
-    setUser(session.user);
-    await checkAdminRole(session.user.id);
-  };
 
   const checkAdminRole = async (userId: string) => {
     const [{ data: roleRow }, { data: permRows }] = await Promise.all([
@@ -80,6 +77,15 @@ export default function Admin() {
     setLoading(false);
   };
 
+  useEffect(() => {
+    if (!mobileNavOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMobileNavOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [mobileNavOpen]);
+
   const handleSignOut = async () => {
     await supabase.auth.signOut();
     navigate("/");
@@ -88,13 +94,12 @@ export default function Admin() {
   const handleNavChange = (section: Section) => {
     setActiveSection(section);
     setMobileNavOpen(false);
+    document.getElementById("main-content")?.focus();
   };
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-muted/30">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
-      </div>
+      <LoadingState size="lg" label="Loading the officer portal" className="min-h-screen bg-muted/30" />
     );
   }
 
@@ -106,7 +111,7 @@ export default function Admin() {
         <Card className="w-full max-w-md">
           <CardHeader className="text-center space-y-3">
             <div className="mx-auto h-14 w-14 rounded-full bg-primary/10 flex items-center justify-center">
-              <Shield className="h-7 w-7 text-primary" />
+              <Shield aria-hidden="true" className="h-7 w-7 text-primary" />
             </div>
             <CardTitle className="text-2xl">Officer Access Required</CardTitle>
           </CardHeader>
@@ -127,7 +132,7 @@ export default function Admin() {
                 className="w-full"
                 onClick={async () => { await supabase.auth.signOut(); navigate("/auth"); }}
               >
-                <LogOut className="h-4 w-4 mr-2" /> Sign out
+                <LogOut aria-hidden="true" className="h-4 w-4 mr-2" /> Sign out
               </Button>
             </div>
           </CardContent>
@@ -184,25 +189,28 @@ export default function Admin() {
         />
       )}
 
+      {/* Hidden, not just off-screen, on phones when closed so keyboards and VoiceOver skip it. */}
       <aside
-        className={`fixed lg:static inset-y-0 left-0 z-50 bg-background border-r border-border flex flex-col transition-transform lg:transition-all duration-200
-          w-64 ${mobileNavOpen ? "translate-x-0" : "-translate-x-full"}
+        id="officer-menu"
+        aria-label="Officer menu"
+        className={`fixed lg:static inset-y-0 left-0 z-50 bg-background border-r border-border flex flex-col transition-[transform,visibility] lg:transition-all duration-200
+          w-64 ${mobileNavOpen ? "translate-x-0" : "-translate-x-full max-lg:invisible"}
           lg:translate-x-0 lg:shrink-0 ${sidebarOpen ? "lg:w-56" : "lg:w-16"}`}
       >
         <div className="h-14 flex items-center px-4 border-b border-border gap-3">
-          <Button variant="ghost" size="icon" className="shrink-0 h-8 w-8 hidden lg:inline-flex" onClick={() => setSidebarOpen(v => !v)}>
-            <Menu className="h-4 w-4" />
+          <Button variant="ghost" size="icon" className="shrink-0 h-8 w-8 hidden lg:inline-flex" aria-label={sidebarOpen ? "Collapse menu" : "Expand menu"} aria-expanded={sidebarOpen} onClick={() => setSidebarOpen(v => !v)}>
+            <Menu aria-hidden="true" className="h-4 w-4" />
           </Button>
           <Button variant="ghost" size="icon" className="shrink-0 h-8 w-8 lg:hidden" onClick={() => setMobileNavOpen(false)} aria-label="Close menu">
-            <X className="h-4 w-4" />
+            <X aria-hidden="true" className="h-4 w-4" />
           </Button>
           {(sidebarOpen || mobileNavOpen) && <span className="font-semibold text-sm truncate">Officer portal</span>}
         </div>
 
-        <nav className="flex-1 p-2 space-y-4 overflow-y-auto">
+        <nav aria-label="Officer portal" className="flex-1 p-2 space-y-4 overflow-y-auto">
           {NAV_GROUPS.map((group, gi) => (
             <div key={group.label} className="space-y-0.5">
-              <div className={`px-2 pt-1 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground/70 ${sidebarOpen ? "lg:block" : "lg:hidden"}`}>
+              <div className={`px-2 pt-1 pb-1 text-[10px] text-muted-foreground/70 a11y-contrast:text-muted-foreground font-semibold uppercase tracking-wider ${sidebarOpen ? "lg:block" : "lg:hidden"}`}>
                 {group.label}
               </div>
               {!sidebarOpen && gi > 0 && (
@@ -212,14 +220,17 @@ export default function Admin() {
                 <button
                   key={id}
                   onClick={() => handleNavChange(id)}
+                  type="button"
+                  aria-label={label}
+                  aria-current={activeSection === id ? "page" : undefined}
                   title={!sidebarOpen ? label : undefined}
-                  className={`w-full flex items-center gap-3 px-2 py-2 rounded-md text-sm font-medium transition-colors ${
+                  className={`w-full flex items-center gap-3 px-2 min-h-10 rounded-md text-sm font-medium transition-colors ${
                     activeSection === id
                       ? "bg-primary text-primary-foreground"
                       : "text-muted-foreground hover:bg-accent hover:text-foreground"
                   }`}
                 >
-                  <Icon className="h-4 w-4 shrink-0" />
+                  <Icon aria-hidden="true" className="h-4 w-4 shrink-0" />
                   <span className={sidebarOpen ? "lg:inline" : "lg:hidden"}>{label}</span>
                 </button>
               ))}
@@ -229,17 +240,21 @@ export default function Admin() {
 
         <div className="p-2 border-t border-border space-y-1">
           <button
+            type="button"
+            aria-label="Member portal"
             onClick={() => navigate("/app")}
             className="w-full flex items-center gap-3 px-2 py-2 rounded-md text-sm text-muted-foreground hover:bg-accent hover:text-foreground transition-colors"
           >
-            <UserCheck className="h-4 w-4 shrink-0" />
+            <UserCheck aria-hidden="true" className="h-4 w-4 shrink-0" />
             <span className={sidebarOpen ? "lg:inline" : "lg:hidden"}>Member portal</span>
           </button>
           <button
+            type="button"
+            aria-label="Sign out"
             onClick={handleSignOut}
             className="w-full flex items-center gap-3 px-2 py-2 rounded-md text-sm text-muted-foreground hover:bg-accent hover:text-foreground transition-colors"
           >
-            <LogOut className="h-4 w-4 shrink-0" />
+            <LogOut aria-hidden="true" className="h-4 w-4 shrink-0" />
             <span className={sidebarOpen ? "lg:inline" : "lg:hidden"}>Sign Out</span>
           </button>
         </div>
@@ -247,8 +262,8 @@ export default function Admin() {
 
       <div className="flex-1 flex flex-col min-w-0">
         <header className="h-14 bg-background border-b border-border flex items-center px-4 sm:px-6 gap-3 sm:gap-4 shrink-0">
-          <Button variant="ghost" size="icon" className="lg:hidden h-8 w-8 shrink-0" onClick={() => setMobileNavOpen(true)} aria-label="Open menu">
-            <Menu className="h-4 w-4" />
+          <Button variant="ghost" size="icon" className="lg:hidden h-8 w-8 shrink-0" aria-expanded={mobileNavOpen} aria-controls="officer-menu" onClick={() => setMobileNavOpen(true)} aria-label="Open menu">
+            <Menu aria-hidden="true" className="h-4 w-4" />
           </Button>
           <div className="flex-1">
             <h1 className="text-sm font-semibold truncate">{NAV.find(n => n.id === activeSection)?.label}</h1>
@@ -257,7 +272,7 @@ export default function Admin() {
           <span className="text-xs text-muted-foreground hidden md:block truncate max-w-[200px]">{user?.email}</span>
         </header>
 
-        <main className="flex-1 overflow-auto p-4 sm:p-6">
+        <main id="main-content" tabIndex={-1} className="flex-1 overflow-auto p-4 sm:p-6 focus:outline-none">
           {activeSection === "dashboard" && (
             <OfficerDashboard
               canEditCms={canEditCms}
