@@ -38,6 +38,11 @@ async function loadPortalAccess(userId: string): Promise<boolean> {
   return !!role || !!p?.has_position || !!p?.can_manage_finance;
 }
 
+async function loadSuspended(userId: string): Promise<boolean> {
+  const { data } = await supabase.from("member_suspensions").select("user_id").eq("user_id", userId).maybeSingle();
+  return !!data;
+}
+
 export function useMemberSession() {
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
@@ -45,6 +50,7 @@ export function useMemberSession() {
   const [loadFailed, setLoadFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [portalAccess, setPortalAccess] = useState(false);
+  const [suspended, setSuspended] = useState(false);
 
   // Supabase calls this once on startup, then again on every token refresh and
   // every time the app comes back to the foreground. Keep the same user object
@@ -56,6 +62,7 @@ export function useMemberSession() {
       if (!next) {
         setProfile(null);
         setPortalAccess(false);
+        setSuspended(false);
         setLoading(false);
         // Never show one member's cached data to the next person on this device.
         queryClient.clear();
@@ -69,11 +76,12 @@ export function useMemberSession() {
     let current = true;
     setLoading(true);
     setLoadFailed(false);
-    Promise.all([loadProfile(user), loadPortalAccess(user.id)])
-      .then(([nextProfile, access]) => {
+    Promise.all([loadProfile(user), loadPortalAccess(user.id), loadSuspended(user.id)])
+      .then(([nextProfile, access, isSuspended]) => {
         if (!current) return;
         setProfile(nextProfile);
         setPortalAccess(access);
+        setSuspended(isSuspended);
       })
       .catch(() => {
         if (current) setLoadFailed(true);
@@ -99,7 +107,7 @@ export function useMemberSession() {
     }
   }, [user]);
 
-  return { user, profile, loading, loadFailed, retry, portalAccess, refreshProfile };
+  return { user, profile, loading, loadFailed, retry, portalAccess, suspended, refreshProfile };
 }
 
 export type MemberSession = ReturnType<typeof useMemberSession>;

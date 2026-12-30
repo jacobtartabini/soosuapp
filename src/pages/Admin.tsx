@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { User } from "@supabase/supabase-js";
 import {
-  Briefcase, Calendar, CheckSquare, DollarSign, FileText, LayoutDashboard,
+  Briefcase, Calendar, CheckSquare, DollarSign, FileText, Flag, LayoutDashboard,
   LogOut, Megaphone, Menu, Receipt, Settings2, Shield, Star, UserCheck, Users, X,
 } from "lucide-react";
 import LoadingState from "@/components/app/LoadingState";
@@ -21,12 +21,13 @@ import LeadershipManager from "@/components/admin/LeadershipManager";
 import SponsorsManager from "@/components/admin/SponsorsManager";
 import ClubSetupManager from "@/components/admin/ClubSetupManager";
 import AccessRolesManager from "@/components/admin/AccessRolesManager";
+import ReportsManager from "@/components/admin/ReportsManager";
 import OfficerDashboard from "@/components/admin/OfficerDashboard";
 
 type Section =
   | "dashboard" | "events" | "leadership" | "sponsors" | "access"
   | "my-reimbursements" | "finance" | "tasks" | "content"
-  | "members" | "club-setup" | "announcements";
+  | "members" | "club-setup" | "announcements" | "reports";
 
 type NavItem = { id: Section; label: string; icon: typeof LayoutDashboard };
 type NavGroup = { label: string; items: NavItem[] };
@@ -167,6 +168,7 @@ export default function Admin() {
       items: [
         { id: "members" as Section, label: "Members", icon: UserCheck },
         { id: "announcements" as Section, label: "Announcements", icon: Megaphone },
+        { id: "reports" as Section, label: "Reports", icon: Flag },
         { id: "club-setup" as Section, label: "Club setup", icon: Settings2 },
         { id: "access" as Section, label: "Access & roles", icon: Briefcase },
       ],
@@ -312,6 +314,7 @@ export default function Admin() {
           {activeSection === "announcements" && (isAdmin || canManageRoster) && user && (
             <AnnouncementsManager userId={user.id} />
           )}
+          {activeSection === "reports" && (isAdmin || canManageRoster) && user && <ReportsManager userId={user.id} />}
           {activeSection === "club-setup" && (isAdmin || canManageRoster) && <ClubSetupManager />}
           {activeSection === "access" && (isAdmin || canManageRoster) && user && (
             <AccessRolesManager currentUserId={user.id} isAdmin={isAdmin} />

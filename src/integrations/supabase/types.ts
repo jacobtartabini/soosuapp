@@ -710,6 +710,87 @@ export type Database = {
           },
         ]
       }
+      content_reports: {
+        Row: {
+          created_at: string
+          details: string | null
+          id: string
+          reason: string
+          reported_user_id: string
+          reporter_id: string | null
+          resolved_at: string | null
+          resolved_by: string | null
+          ride_id: string | null
+          ride_note: string | null
+          ride_title: string
+          status: string
+        }
+        Insert: {
+          created_at?: string
+          details?: string | null
+          id?: string
+          reason: string
+          reported_user_id: string
+          reporter_id?: string | null
+          resolved_at?: string | null
+          resolved_by?: string | null
+          ride_id?: string | null
+          ride_note?: string | null
+          ride_title: string
+          status?: string
+        }
+        Update: {
+          created_at?: string
+          details?: string | null
+          id?: string
+          reason?: string
+          reported_user_id?: string
+          reporter_id?: string | null
+          resolved_at?: string | null
+          resolved_by?: string | null
+          ride_id?: string | null
+          ride_note?: string | null
+          ride_title?: string
+          status?: string
+        }
+        Relationships: []
+      }
+      member_suspensions: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      user_blocks: {
+        Row: {
+          blocked_id: string
+          blocker_id: string
+          created_at: string
+        }
+        Insert: {
+          blocked_id: string
+          blocker_id: string
+          created_at?: string
+        }
+        Update: {
+          blocked_id?: string
+          blocker_id?: string
+          created_at?: string
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           created_at: string | null
@@ -736,6 +817,19 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      block_member: { Args: { _user_id: string }; Returns: undefined }
+      get_my_blocks: {
+        Args: never
+        Returns: {
+          full_name: string | null
+          user_id: string
+        }[]
+      }
+      remove_ride: { Args: { _ride_id: string }; Returns: undefined }
+      report_ride: {
+        Args: { _details?: string; _reason: string; _ride_id: string }
+        Returns: undefined
+      }
       get_driver_names: {
         Args: { _user_ids: string[] }
         Returns: {
