@@ -42,6 +42,7 @@ export const memberKeys = {
   rsvps: (userId: string) => ["member", "rsvps", userId] as const,
   enrollments: (userId: string) => ["member", "enrollments", userId] as const,
   announcements: (userId: string) => ["member", "announcements", userId] as const,
+  blocks: (userId: string) => ["member", "blocks", userId] as const,
   notifications: (userId: string) => ["notifications", userId] as const,
 };
 
@@ -153,4 +154,10 @@ export const announcementCountQuery = (userId: string) =>
       if (error) throw error;
       return count ?? 0;
     },
+  });
+
+export const myBlocksQuery = (userId: string) =>
+  queryOptions({
+    queryKey: memberKeys.blocks(userId),
+    queryFn: () => read(supabase.rpc("get_my_blocks")),
   });

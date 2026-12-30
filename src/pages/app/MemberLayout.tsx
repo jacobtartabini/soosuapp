@@ -10,6 +10,7 @@ import NotificationsBell from "@/components/admin/NotificationsBell";
 import LoadingState from "@/components/app/LoadingState";
 import LoadError from "@/components/app/LoadError";
 import { MEMBER_NAV, pageTitleFor } from "@/lib/member";
+import { CONTACT_EMAIL } from "@/lib/safety";
 
 const NAV_ICONS = {
   "/app": Home,
@@ -24,7 +25,7 @@ export default function MemberLayout() {
   const navigate = useNavigate();
   const location = useLocation();
   const session = useMemberSession();
-  const { user, profile, loading, loadFailed, retry, portalAccess } = session;
+  const { user, profile, loading, loadFailed, retry, portalAccess, suspended } = session;
   const [mobileOpen, setMobileOpen] = useState(false);
   const mainRef = useRef<HTMLElement>(null);
   const asideRef = useRef<HTMLElement>(null);
@@ -199,6 +200,16 @@ export default function MemberLayout() {
         >
           {loadFailed ? (
             <LoadError what="your profile" onRetry={retry} />
+          ) : suspended && location.pathname !== "/app/profile" ? (
+            // Profile stays open so a suspended person can still delete their account.
+            <div className="max-w-lg mx-auto bg-background border border-border rounded-lg p-6 space-y-3">
+              <h1 className="text-xl font-semibold">Your account is suspended</h1>
+              <p className="text-sm text-muted-foreground">
+                A club officer removed your access to the member portal. If you think this is a mistake, email{" "}
+                <a href={`mailto:${CONTACT_EMAIL}`} className="text-primary underline">{CONTACT_EMAIL}</a>.
+              </p>
+              <Button variant="outline" className="min-h-11" onClick={() => navigate("/app/profile")}>Open profile</Button>
+            </div>
           ) : needsOnboarding && location.pathname !== "/app/profile" ? (
             <div className="max-w-lg mx-auto bg-background border border-border rounded-lg p-6 space-y-3">
               <h1 className="text-xl font-semibold">Welcome to SOOSU</h1>

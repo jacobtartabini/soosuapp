@@ -2,8 +2,11 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Loader2 } from "lucide-react";
 import AccessibilitySettings from "@/components/app/AccessibilitySettings";
+import BlockedMembers from "@/components/app/BlockedMembers";
+import HelpLinks from "@/components/app/HelpLinks";
 import LoadingState from "@/components/app/LoadingState";
 import { parseSeats } from "@/lib/member";
+import { safetyMessage } from "@/lib/safety";
 import { supabase } from "@/integrations/supabase/client";
 import { useMember } from "@/hooks/useMemberSession";
 import { Button } from "@/components/ui/button";
@@ -97,7 +100,7 @@ export default function MemberProfile() {
 
     setSaving(false);
     if (error) {
-      toast({ title: "Could not save profile", description: error.message, variant: "destructive" });
+      toast({ title: "Could not save profile", description: safetyMessage(error), variant: "destructive" });
       return;
     }
     await refreshProfile();
@@ -195,11 +198,18 @@ export default function MemberProfile() {
 
       <AccessibilitySettings />
 
+      <BlockedMembers />
+
+      <section aria-labelledby="help-title" className="bg-background border border-border rounded-lg p-5 space-y-2">
+        <h2 id="help-title" className="text-base font-semibold">Help and privacy</h2>
+        <HelpLinks className="text-sm text-muted-foreground" />
+      </section>
+
       <div className="border border-destructive/40 rounded-lg p-5 space-y-3">
         <div>
           <h2 className="text-base font-semibold">Delete account</h2>
           <p className="text-sm text-muted-foreground">
-            This permanently deletes your account, profile, sign-ups, RSVPs and rides. It can't be undone.
+            This permanently deletes your account, profile, club roster entry, sign-ups, RSVPs and rides. It can't be undone.
           </p>
         </div>
         <AlertDialog>
@@ -212,7 +222,7 @@ export default function MemberProfile() {
             <AlertDialogHeader>
               <AlertDialogTitle>Delete your account?</AlertDialogTitle>
               <AlertDialogDescription>
-                Your account, profile, sport sign-ups, RSVPs and rides will be permanently deleted.
+                Your account, profile, club roster entry, sport sign-ups, RSVPs and rides will be permanently deleted.
                 Reimbursement records stay with the club treasurer. This can't be undone.
               </AlertDialogDescription>
             </AlertDialogHeader>

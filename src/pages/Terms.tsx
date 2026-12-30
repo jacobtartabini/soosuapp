@@ -9,7 +9,7 @@ const Terms = () => {
           Terms of Service
         </h1>
         <p className="font-montserrat text-sm text-muted-foreground mb-12">
-          Last updated: June 7, 2026
+          Last updated: December 30, 2026
         </p>
 
         <div className="space-y-10 font-montserrat text-muted-foreground leading-relaxed">
@@ -62,6 +62,9 @@ const Terms = () => {
             <h2 className="font-display text-2xl font-medium tracking-tight text-foreground mb-3">User-Generated Content</h2>
             <p className="mb-3">
               The Site may allow you to submit or post content ("User Content"). By submitting User Content, you grant us a non-exclusive, royalty-free, perpetual, irrevocable, and fully sublicensable right to use, reproduce, modify, adapt, publish, translate, create derivative works from, distribute, and display such content throughout the world in any media.
+            </p>
+            <p className="mb-3">
+              We have no tolerance for objectionable content or abusive behavior, including harassment, hate speech, threats, and sexual content. Members can report content or block another member in the app. We remove content that breaks these Terms and may suspend the account that posted it.
             </p>
             <p>
               You represent and warrant that you own or control all rights to the User Content you submit and that the content does not violate these Terms or the rights of any third party.

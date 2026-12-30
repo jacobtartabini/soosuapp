@@ -12,6 +12,7 @@ import {
   isGoogleSignInAvailable,
   signInWithOAuthProvider,
 } from "@/lib/nativeAuth";
+import HelpLinks from "@/components/app/HelpLinks";
 import logo from "@/assets/logo.png";
 
 const isNative = Capacitor.isNativePlatform();
@@ -341,11 +342,10 @@ export default function Auth() {
             </form>
 
             <p className="mt-8 font-montserrat text-xs text-muted-foreground leading-relaxed text-center lg:text-left">
-              For chapter members, volunteers, and officers. Questions?{" "}
-              <a href="mailto:contact@soosu.org" className="text-foreground underline underline-offset-2 hover:text-primary">
-                contact@soosu.org
-              </a>
+              For chapter members, volunteers, and officers.
+              {mode === "signup" && " By creating an account you agree to the Terms of Service."}
             </p>
+            <HelpLinks className="mt-1 font-montserrat text-xs text-muted-foreground justify-center lg:justify-start" />
           </div>
         </div>
       </div>

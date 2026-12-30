@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { format, parseISO } from "date-fns";
-import { Car, Clock, Loader2, MapPin, Plus, Users } from "lucide-react";
+import { Car, Clock, Flag, Loader2, MapPin, Plus, Users } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useMember } from "@/hooks/useMemberSession";
 import { Button } from "@/components/ui/button";
@@ -14,6 +14,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import LoadingState from "@/components/app/LoadingState";
 import LoadError from "@/components/app/LoadError";
+import ReportRideDialog from "@/components/app/ReportRideDialog";
 import {
   memberKeys,
   pickupLocationsQuery,
@@ -22,6 +23,7 @@ import {
   type MemberRide,
 } from "@/lib/memberQueries";
 import { formatTime, isRideFullError, parseSeats, pluralize, seatsLeft as countSeatsLeft, seatsTaken as countSeatsTaken } from "@/lib/member";
+import { RIDE_NOTE_MAX, safetyMessage } from "@/lib/safety";
 
 export default function MemberRides() {
   const { user, profile, refreshProfile } = useMember();
@@ -32,6 +34,7 @@ export default function MemberRides() {
   const pickups = useQuery(pickupLocationsQuery()).data ?? [];
   const [busyRideId, setBusyRideId] = useState<string | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [reporting, setReporting] = useState<MemberRide | null>(null);
   const [form, setForm] = useState({
     event_id: "",
     pickup_location_id: "",
@@ -63,7 +66,7 @@ export default function MemberRides() {
     });
     setSaving(false);
     if (error) {
-      toast({ title: "Could not create ride", description: error.message, variant: "destructive" });
+      toast({ title: "Could not create ride", description: safetyMessage(error), variant: "destructive" });
       return;
     }
     if (!profile?.is_driver) {
@@ -90,7 +93,7 @@ export default function MemberRides() {
         variant: "destructive",
       });
     } else if (error) {
-      toast({ title: "Could not join", description: error.message, variant: "destructive" });
+      toast({ title: "Could not join", description: safetyMessage(error), variant: "destructive" });
     } else {
       toast({ title: "You're on this ride" });
     }
@@ -253,6 +256,17 @@ export default function MemberRides() {
                         {seatsLeft === 0 ? "Ride full" : "Join ride"}
                       </Button>
                     )}
+                    {!isDriver && (
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        className="min-h-11 text-muted-foreground"
+                        aria-label={`Report or block ${ride.driverName || "this driver"}, ride to ${eventTitle}`}
+                        onClick={() => setReporting(ride)}
+                      >
+                        <Flag aria-hidden="true" className="h-3.5 w-3.5 mr-1.5" /> Report or block
+                      </Button>
+                    )}
                   </div>
                 </article>
               </li>
@@ -260,6 +274,8 @@ export default function MemberRides() {
           })}
         </ul>
       )}
+
+      <ReportRideDialog ride={reporting} onClose={() => setReporting(null)} onBlocked={reloadRides} />
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent>
@@ -338,7 +354,12 @@ export default function MemberRides() {
                 value={form.notes}
                 onChange={(e) => setForm({ ...form, notes: e.target.value })}
                 placeholder="Meet at the north entrance…"
+                maxLength={RIDE_NOTE_MAX}
+                aria-describedby="notes-help"
               />
+              <p id="notes-help" className="text-xs text-muted-foreground">
+                Members can see this. Officers remove offensive notes and can suspend the account.
+              </p>
             </div>
             <div className="flex justify-end gap-2">
               <Button type="button" variant="ghost" className="min-h-11" onClick={() => setDialogOpen(false)}>
